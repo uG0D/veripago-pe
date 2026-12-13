@@ -22,6 +22,7 @@ import { EntityBadge, MovementStatusBadge } from '@/components/StatusBadges';
 
 interface StatementPreviewDTO {
   previewId: string;
+  previewToken?: string | null;
   fileName: string;
   fileFormat: 'CSV' | 'XLSX';
   totalRows: number;
@@ -109,7 +110,10 @@ function MovementsContent({ ctx }: { ctx: ShellContextValue }) {
         deferredReconciliation: { verifiedCount: number };
       }>('/api/v1/statements/commit', {
         method: 'POST',
-        body: JSON.stringify({ previewId: preview.previewId }),
+        body: JSON.stringify({
+          previewId: preview.previewId,
+          previewToken: preview.previewToken ?? undefined,
+        }),
       });
       setPreview(null);
       setFeedback({

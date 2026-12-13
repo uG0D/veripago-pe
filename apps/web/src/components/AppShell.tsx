@@ -104,7 +104,15 @@ export function AppShell({
     es.addEventListener('movement.created', bump);
     es.onerror = () => setSseConnected(false);
 
+    // Respaldo ligero cada 30s para sincronizar correos/webhooks recibidos en otras instancias serverless
+    const syncTimer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        bump();
+      }
+    }, 30_000);
+
     return () => {
+      window.clearInterval(syncTimer);
       es.close();
       setSseConnected(false);
     };

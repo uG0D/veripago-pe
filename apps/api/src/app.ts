@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { gunzipSync, gzipSync } from 'node:zlib';
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
 import cookie from '@fastify/cookie';
 import cors from '@fastify/cors';
@@ -73,7 +74,9 @@ export interface BuildAppOptions {
   repo: AppRepository;
   storage: ReceiptStorage;
   ocrAdapter?: OcrProviderAdapter;
+  eventBus?: TenantEventBus;
   disableRateLimit?: boolean;
+  disableScheduler?: boolean;
 }
 
 function sendError(
@@ -102,7 +105,7 @@ function toPeruDayRange(fromDate?: string, toDate?: string): { fromIso: string; 
 
 export async function buildApp(opts: BuildAppOptions): Promise<FastifyInstance> {
   const { config, repo, storage } = opts;
-  const eventBus = new TenantEventBus();
+  const eventBus = opts.eventBus ?? new TenantEventBus();
   const fallbackOcr = new FallbackLocalOcrAdapter();
   const ocrAdapter: OcrProviderAdapter =
     opts.ocrAdapter ??
@@ -292,8 +295,9 @@ export async function buildApp(opts: BuildAppOptions): Promise<FastifyInstance> 
     });
   });
 
-  // Planificador de expiración de pagos pendientes (RF-406 / RN-09)
-  if (config.nodeEnv !== 'test') {
+  // Planificador de expiración de pagos pendientes (RF-406 / RN-09).
+  // En Vercel serverless se ejecuta mediante Vercel Schedules (`api/schedules/expire-pending`).
+  if (config.nodeEnv !== 'test' && !opts.disableScheduler && process.env.VERCEL !== '1') {
     const scheduler = startPendingExpirationScheduler({
       repo,
       reconciliation,
@@ -1307,17 +1311,45 @@ export async function buildApp(opts: BuildAppOptions): Promise<FastifyInstance> 
     });
 
     const previewId = randomUUID();
-    pendingStatementPreviews.set(previewId, {
+    const previewEntry = {
       tenantId: auth.tenant.id,
       fileName,
       preset,
       receivingAccountId,
       preview,
       createdAtMs: Date.now(),
-    });
+    };
+    pendingStatementPreviews.set(previewId, previewEntry);
+
+    // Token cifrado stateless (AES-256-GCM + gzip) para soportar Vercel Serverless entre preview -> commit
+    let previewToken: string | null = null;
+    try {
+      const compactJson = JSON.stringify({
+        previewId,
+        tenantId: auth.tenant.id,
+        fileName,
+        preset,
+        receivingAccountId,
+        createdAtMs: previewEntry.createdAtMs,
+        fileSha256: preview.fileSha256,
+        resolvedMapping: preview.resolvedMapping,
+        totalRows: preview.totalRows,
+        ignoredDebits: preview.ignoredDebits,
+        skippedDuplicates: preview.skippedDuplicates,
+        errorCount: preview.errors.length,
+        validCredits: preview.validCredits,
+      });
+      const compressed = gzipSync(Buffer.from(compactJson, 'utf8')).toString('base64');
+      if (compressed.length <= 262_144) {
+        previewToken = encryptSecret(compressed, config.webhookEncryptionKeyHex);
+      }
+    } catch {
+      previewToken = null;
+    }
 
     return {
       previewId,
+      previewToken,
       fileName,
       fileFormat: preview.fileFormat,
       detectedHeaders: preview.detectedHeaders,
@@ -1334,8 +1366,61 @@ export async function buildApp(opts: BuildAppOptions): Promise<FastifyInstance> 
   app.post('/api/v1/statements/commit', async (req, reply) => {
     const auth = await requireAuth(req, reply);
     if (!auth) return;
-    const { previewId } = z.object({ previewId: z.string().uuid() }).parse(req.body);
-    const cached = pendingStatementPreviews.get(previewId);
+    const { previewId, previewToken } = z
+      .object({
+        previewId: z.string().uuid(),
+        previewToken: z.string().min(16).optional().nullable(),
+      })
+      .parse(req.body);
+
+    let cached = pendingStatementPreviews.get(previewId);
+    if ((!cached || cached.tenantId !== auth.tenant.id) && previewToken) {
+      try {
+        const compressedB64 = decryptSecret(previewToken, config.webhookEncryptionKeyHex);
+        const decoded = JSON.parse(gunzipSync(Buffer.from(compressedB64, 'base64')).toString('utf8')) as {
+          previewId: string;
+          tenantId: string;
+          fileName: string;
+          preset: BankStatementPreset;
+          receivingAccountId: string | null;
+          createdAtMs: number;
+          fileSha256: string;
+          resolvedMapping: StatementColumnMapping;
+          totalRows: number;
+          ignoredDebits: number;
+          skippedDuplicates: number;
+          errorCount: number;
+          validCredits: Awaited<ReturnType<typeof previewBankStatementImport>>['validCredits'];
+        };
+        const isNotExpired = Date.now() - decoded.createdAtMs <= 15 * 60 * 1000;
+        if (decoded.previewId === previewId && decoded.tenantId === auth.tenant.id && isNotExpired) {
+          cached = {
+            tenantId: decoded.tenantId,
+            fileName: decoded.fileName,
+            preset: decoded.preset,
+            receivingAccountId: decoded.receivingAccountId,
+            createdAtMs: decoded.createdAtMs,
+            preview: {
+              fileFormat: decoded.fileName.toLowerCase().endsWith('.xlsx') ? 'XLSX' : 'CSV',
+              fileSha256: decoded.fileSha256,
+              detectedHeaders: [],
+              resolvedMapping: decoded.resolvedMapping,
+              totalRows: decoded.totalRows,
+              validCredits: decoded.validCredits,
+              ignoredDebits: decoded.ignoredDebits,
+              skippedDuplicates: decoded.skippedDuplicates,
+              errors: Array.from({ length: decoded.errorCount }, (_, idx) => ({
+                rowNumber: idx + 1,
+                reason: 'row_error',
+              })),
+            },
+          };
+        }
+      } catch {
+        // Token inválido o expirado -> caerá en PREVIEW_EXPIRED
+      }
+    }
+
     if (!cached || cached.tenantId !== auth.tenant.id) {
       return sendError(
         reply,

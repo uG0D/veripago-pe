@@ -15,10 +15,13 @@ function shouldUseSsl(connectionString: string): boolean {
 }
 
 export function createDbPool(connectionString: string): Pool {
+  const isServerless = process.env.VERCEL === '1';
+  const defaultMax = isServerless ? 5 : 15;
+  const max = Number(process.env.DB_POOL_MAX ?? String(defaultMax));
   return new Pool({
     connectionString,
-    max: 15,
-    idleTimeoutMillis: 30_000,
+    max: Number.isFinite(max) && max > 0 ? max : defaultMax,
+    idleTimeoutMillis: isServerless ? 15_000 : 30_000,
     connectionTimeoutMillis: 10_000,
     ssl: shouldUseSsl(connectionString) ? { rejectUnauthorized: false } : undefined,
   });

@@ -1,5 +1,23 @@
 {
+  "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
+  "regions": ["iad1"],
+  "functions": {
+    "src/app/api/schedules/expire-pending/route.ts": {
+      "experimentalTriggers": [
+        {
+          "type": "schedule/v1beta"
+        }
+      ]
+    }
+  },
+  "schedules": {
+    "expire-pending-receipts": {
+      "schedule": "*/15 * * * *",
+      "timezone": "America/Lima",
+      "function": "api/schedules/expire-pending"
+    }
+  },
   "headers": [
     {
       "source": "/(.*)",

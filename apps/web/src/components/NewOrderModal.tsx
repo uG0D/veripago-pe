@@ -12,6 +12,36 @@ interface NewOrderModalProps {
   onCreated: () => void;
 }
 
+const MAX_VERCEL_IMAGE_BYTES = 3.5 * 1024 * 1024;
+
+async function prepareImageForUpload(original: File): Promise<File> {
+  if (!original.type.startsWith('image/') || original.size <= MAX_VERCEL_IMAGE_BYTES) {
+    return original;
+  }
+  try {
+    const bitmap = await createImageBitmap(original);
+    const maxDim = 2000;
+    const scale = Math.min(1, maxDim / Math.max(bitmap.width, bitmap.height));
+    const width = Math.max(1, Math.round(bitmap.width * scale));
+    const height = Math.max(1, Math.round(bitmap.height * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return original;
+    ctx.drawImage(bitmap, 0, 0, width, height);
+    bitmap.close();
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, 'image/jpeg', 0.86),
+    );
+    if (!blob || blob.size >= original.size) return original;
+    const safeName = original.name.replace(/\.[^.]+$/, '') + '.jpg';
+    return new File([blob], safeName, { type: 'image/jpeg' });
+  } catch {
+    return original;
+  }
+}
+
 export function NewOrderModal({
   open,
   geminiEnabled,
@@ -79,7 +109,8 @@ export function NewOrderModal({
       fd.append('currency', defaultCurrency);
       fd.append('notes', notes);
       if (file) {
-        fd.append('receipt', file);
+        const preparedFile = await prepareImageForUpload(file);
+        fd.append('receipt', preparedFile);
         if (!geminiEnabled && (hintAmount || expectedAmount)) {
           fd.append('hintAmount', hintAmount || expectedAmount);
           fd.append('hintEntityCode', hintEntityCode);
