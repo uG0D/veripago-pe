@@ -1,0 +1,35 @@
+{
+  "name": "conciliador-antifraude",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Sistema de Conciliación y Prevención de Fraude para Comercio Conversacional (MVP Perú v1.0)",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:api": "npm run dev --workspace=@conciliador/api",
+    "dev:web": "npm run dev --workspace=@conciliador/web",
+    "build:web": "npm run build --workspace=@conciliador/web",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "test:supabase": "tsx tests/e2e/supabase-invariants.ts",
+    "benchmark:ent03": "vitest run packages/core/test/benchmark-ent03.test.ts",
+    "db:check": "tsx packages/db/src/check-connection.ts",
+    "db:generate": "npm run db:generate --workspace=@conciliador/db",
+    "db:migrate": "npm run db:migrate --workspace=@conciliador/db"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.50.1",
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  },
+  "engines": {
+    "node": ">=22.0.0",
+    "npm": ">=10.0.0"
+  }
+}

@@ -1,0 +1,44 @@
+name: Daily Database Backup (Supabase PostgreSQL 17 — RNF-16)
+
+on:
+  schedule:
+    # Todos los días a las 08:00 UTC (03:00 AM hora de Lima, Perú)
+    - cron: '0 8 * * *'
+  workflow_dispatch:
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install PostgreSQL 17 client tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y postgresql-client-17
+
+      - name: Execute compressed pg_dump against Supabase
+        env:
+          DATABASE_URL: ${{ secrets.SUPABASE_DATABASE_URL }}
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "Error: Configure secret SUPABASE_DATABASE_URL in GitHub Repository Settings."
+            exit 1
+          fi
+          mkdir -p backups
+          TIMESTAMP=$(date -u +"%Y%m%d_%H%M%S")
+          pg_dump "$DATABASE_URL" \
+            --format=custom \
+            --compress=9 \
+            --no-owner \
+            --no-privileges \
+            --schema=public \
+            --file="backups/veripago_pe_${TIMESTAMP}.dump"
+          ls -lh backups/
+
+      - name: Upload backup artifact (14-day retention per RNF-16)
+        uses: actions/upload-artifact@v4
+        with:
+          name: supabase-backup-${{ github.run_id }}
+          path: backups/*.dump
+          retention-days: 14

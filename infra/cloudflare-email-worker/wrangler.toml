@@ -1,0 +1,9 @@
+name = "veripago-inbound-email-worker"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+[vars]
+VERIPAGO_API_URL = "https://veripago-pe-api.onrender.com"
+
+# Configurar secreto con:
+# npx wrangler secret put CLOUDFLARE_EMAIL_WEBHOOK_SECRET

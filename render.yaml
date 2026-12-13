@@ -1,0 +1,42 @@
+# Render Blueprint (Free Tier HTTPS) — VeriPago PE API
+services:
+  - type: web
+    name: veripago-pe-api
+    runtime: docker
+    dockerfilePath: ./apps/api/Dockerfile
+    dockerContext: .
+    plan: free
+    region: oregon
+    healthCheckPath: /api/v1/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: LOG_LEVEL
+        value: info
+      - key: DATABASE_URL
+        sync: false # Pegar Session Pooler URI de Supabase
+      - key: SUPABASE_URL
+        value: https://anithfkuzwrzxibheebe.supabase.co
+      - key: SUPABASE_SECRET_KEY
+        sync: false # Secret key (o service_role) de Supabase para Storage privado 'receipts'
+      - key: SUPABASE_STORAGE_BUCKET
+        value: receipts
+      - key: WEB_ORIGIN
+        sync: false # Ej. https://veripago-pe.vercel.app
+      - key: GEMINI_API_KEY
+        sync: false # Opcional: activa OCR 2 niveles real con Gemini
+      - key: OCR_TIER1_MODEL
+        value: gemini-3.5-flash-lite
+      - key: OCR_TIER2_MODEL
+        value: gemini-4-hydrogen
+      - key: INBOUND_EMAIL_DOMAIN
+        value: ingesta.tu-dominio.com
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: WEBHOOK_ENCRYPTION_KEY
+        generateValue: true
+      - key: POSTMARK_INBOUND_WEBHOOK_SECRET
+        generateValue: true
+      - key: CLOUDFLARE_EMAIL_WEBHOOK_SECRET
+        generateValue: true
