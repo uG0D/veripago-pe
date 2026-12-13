@@ -127,11 +127,21 @@ export class GeminiTwoTierOcrAdapter implements OcrProviderAdapter {
           },
         });
 
-        const timeoutPromise = new Promise<never>((_, reject) =>
-          setTimeout(() => reject(new Error(`OCR timeout after ${this.timeoutMs}ms (${model})`)), this.timeoutMs),
-        );
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const timeoutPromise = new Promise<never>((_, reject) => {
+          timer = setTimeout(
+            () => reject(new Error(`OCR timeout after ${this.timeoutMs}ms (${model})`)),
+            this.timeoutMs,
+          );
+          timer.unref?.();
+        });
 
-        const interaction = await Promise.race([callPromise, timeoutPromise]);
+        let interaction;
+        try {
+          interaction = await Promise.race([callPromise, timeoutPromise]);
+        } finally {
+          if (timer) clearTimeout(timer);
+        }
         const text = interaction.output_text;
         if (!text) {
           throw new Error(`Empty structured output from Gemini model ${model}`);
