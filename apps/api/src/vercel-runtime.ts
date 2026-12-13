@@ -11,6 +11,7 @@ import { PostgresAppRepository } from './repositories/postgres-app-repository.js
 
 export interface VercelApiRuntime {
   app: FastifyInstance;
+  baseUrl: string;
   config: ApiConfig;
   repo: AppRepository;
   storage: ReceiptStorage;
@@ -64,17 +65,20 @@ async function initRuntime(): Promise<VercelApiRuntime> {
     eventBus,
     disableScheduler: true,
   });
-  await app.ready();
+  const baseUrl = await app.listen({ host: '127.0.0.1', port: 0 });
 
-  if (pool && !globalCache.__veripagoSigtermBound) {
+  if (!globalCache.__veripagoSigtermBound) {
     globalCache.__veripagoSigtermBound = true;
     const activePool = pool;
     process.on('SIGTERM', () => {
-      void activePool.end().catch(() => {});
+      void app.close().catch(() => {});
+      if (activePool) {
+        void activePool.end().catch(() => {});
+      }
     });
   }
 
-  return { app, config, repo, storage, eventBus, reconciliation };
+  return { app, baseUrl, config, repo, storage, eventBus, reconciliation };
 }
 
 /**

@@ -16,6 +16,7 @@ const HOP_BY_HOP_RES_HEADERS = new Set([
   'keep-alive',
   'transfer-encoding',
   'content-length',
+  'set-cookie',
 ]);
 
 function normalizeMetricRoute(pathname: string): string {
@@ -41,48 +42,46 @@ async function handleApiRequest(request: Request): Promise<Response> {
   try {
     const runtime = await getVercelRuntime();
 
-    const headers: Record<string, string> = {};
+    const headers = new Headers();
     request.headers.forEach((value, key) => {
       const lower = key.toLowerCase();
       if (!HOP_BY_HOP_REQ_HEADERS.has(lower)) {
-        headers[lower] = value;
+        headers.set(key, value);
       }
     });
 
     const method = request.method.toUpperCase();
-    let payload: Buffer | undefined;
+    let body: Uint8Array | undefined;
     if (method !== 'GET' && method !== 'HEAD') {
       const arr = await request.arrayBuffer();
       if (arr.byteLength > 0) {
-        payload = Buffer.from(arr);
+        body = new Uint8Array(arr);
       }
     }
 
-    const res = await runtime.app.inject({
-      method: method as 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'OPTIONS' | 'HEAD',
-      url: targetUrl,
+    const upstream = await fetch(`${runtime.baseUrl}${targetUrl}`, {
+      method,
       headers,
-      payload,
+      body: body as BodyInit | undefined,
+      redirect: 'manual',
     });
 
-    statusCode = res.statusCode;
+    statusCode = upstream.status;
 
     const outHeaders = new Headers();
-    for (const [key, val] of Object.entries(res.headers)) {
-      if (val === undefined) continue;
+    upstream.headers.forEach((val, key) => {
       const lower = key.toLowerCase();
-      if (HOP_BY_HOP_RES_HEADERS.has(lower)) continue;
-      if (Array.isArray(val)) {
-        for (const item of val) {
-          outHeaders.append(key, String(item));
-        }
-      } else {
-        outHeaders.set(key, String(val));
+      if (!HOP_BY_HOP_RES_HEADERS.has(lower)) {
+        outHeaders.set(key, val);
       }
+    });
+    for (const sc of upstream.headers.getSetCookie()) {
+      outHeaders.append('set-cookie', sc);
     }
 
     const emptyBody = statusCode === 204 || statusCode === 304 || method === 'HEAD';
-    return new Response(emptyBody ? null : new Uint8Array(res.rawPayload), {
+    const rawBody = emptyBody ? null : await upstream.arrayBuffer();
+    return new Response(rawBody, {
       status: statusCode,
       headers: outHeaders,
     });
