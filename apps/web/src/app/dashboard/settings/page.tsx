@@ -77,7 +77,9 @@ function SettingsContent({ ctx }: { ctx: ShellContextValue }) {
     prefix: string;
     secret: string;
     url: string;
+    gmailUrl: string;
   } | null>(null);
+  const [copiedGmailScript, setCopiedGmailScript] = useState(false);
 
   // Forms
   const [accEntity, setAccEntity] = useState<EntityCode>('YAPE');
@@ -204,15 +206,116 @@ function SettingsContent({ ctx }: { ctx: ShellContextValue }) {
 
   async function handleCreateWebhookKey() {
     try {
-      const res = await apiFetch<{ keyPrefix: string; secretOnce: string; webhookUrl: string }>(
-        '/api/v1/webhook-keys',
-        { method: 'POST', body: JSON.stringify({ label: 'Make / n8n / Bot WhatsApp' }) },
-      );
-      setNewSecretOnce({ prefix: res.keyPrefix, secret: res.secretOnce, url: res.webhookUrl });
+      const res = await apiFetch<{
+        keyPrefix: string;
+        secretOnce: string;
+        webhookUrl: string;
+        gmailWebhookUrl?: string;
+      }>('/api/v1/webhook-keys', {
+        method: 'POST',
+        body: JSON.stringify({ label: 'Gmail Bancario / Make / n8n' }),
+      });
+      setNewSecretOnce({
+        prefix: res.keyPrefix,
+        secret: res.secretOnce,
+        url: res.webhookUrl,
+        gmailUrl:
+          res.gmailWebhookUrl ??
+          res.webhookUrl.replace('/webhooks/receipts/', '/webhooks/gmail-inbound/'),
+      });
+      setCopiedGmailScript(false);
       await loadAll();
     } catch (err) {
       setMsg({ type: 'err', text: err instanceof ApiError ? err.message : 'Error generando llave.' });
     }
+  }
+
+  function buildGmailAppsScript(info: { prefix: string; secret: string; gmailUrl: string }): string {
+    const origin =
+      typeof window !== 'undefined' ? window.location.origin : 'https://veripago-pe.vercel.app';
+    return `var CONFIG = {
+  VERIPAGO_URL: '${origin}${info.gmailUrl}',
+  WEBHOOK_KEY_PREFIX: '${info.prefix}',
+  WEBHOOK_SECRET: '${info.secret}',
+  PROCESSED_LABEL: 'VeriPago-Procesado',
+  BANK_QUERY: 'from:(bcp.com.pe OR viabcp.com OR notificacionesbcp.com.pe OR interbank.com.pe OR interbank.pe OR bbva.pe OR bbva.com.pe OR yape.pe OR plin.pe OR scotiabank.com.pe) newer_than:2d -label:VeriPago-Procesado',
+};
+
+function syncBankEmails() {
+  var label = GmailApp.getUserLabelByName(CONFIG.PROCESSED_LABEL) || GmailApp.createLabel(CONFIG.PROCESSED_LABEL);
+  var threads = GmailApp.search(CONFIG.BANK_QUERY, 0, 25);
+  for (var i = 0; i < threads.length; i++) {
+    var messages = threads[i].getMessages();
+    var allHandled = true;
+    for (var j = 0; j < messages.length; j++) {
+      try {
+        if (!forwardMessageToVeriPago_(messages[j])) allHandled = false;
+      } catch (err) {
+        allHandled = false;
+        Logger.log('Error: ' + err);
+      }
+    }
+    if (allHandled) threads[i].addLabel(label);
+  }
+}
+
+function forwardMessageToVeriPago_(msg) {
+  var headers = {};
+  var names = ['Authentication-Results', 'Received-SPF', 'DKIM-Signature', 'Message-ID', 'Reply-To'];
+  for (var k = 0; k < names.length; k++) {
+    var val = msg.getHeader(names[k]);
+    if (val) headers[names[k].toLowerCase()] = val;
+  }
+  var rawBody = JSON.stringify({
+    messageId: msg.getId(),
+    rfcMessageId: headers['message-id'] || null,
+    from: msg.getFrom(),
+    subject: msg.getSubject() || '',
+    textBody: (msg.getPlainBody() || '').slice(0, 150000),
+    htmlBody: (msg.getBody() || '').slice(0, 150000),
+    headers: headers,
+    receivedAt: msg.getDate().toISOString(),
+  });
+  var ts = String(Math.floor(Date.now() / 1000));
+  var sigBytes = Utilities.computeHmacSha256Signature(
+    Utilities.newBlob(ts + '.' + rawBody).getBytes(),
+    Utilities.newBlob(CONFIG.WEBHOOK_SECRET).getBytes()
+  );
+  var hex = [];
+  for (var i = 0; i < sigBytes.length; i++) {
+    var b = (sigBytes[i] < 0 ? sigBytes[i] + 256 : sigBytes[i]).toString(16);
+    hex.push(b.length === 1 ? '0' + b : b);
+  }
+  var resp = UrlFetchApp.fetch(CONFIG.VERIPAGO_URL, {
+    method: 'post',
+    contentType: 'application/json',
+    payload: rawBody,
+    muteHttpExceptions: true,
+    headers: {
+      'X-Webhook-Key-Prefix': CONFIG.WEBHOOK_KEY_PREFIX,
+      'X-Timestamp': ts,
+      'X-Signature-256': 'sha256=' + hex.join(''),
+    },
+  });
+  Logger.log('VeriPago HTTP ' + resp.getResponseCode() + ' -> ' + resp.getContentText());
+  return resp.getResponseCode() >= 200 && resp.getResponseCode() < 300;
+}
+
+function instalarSincronizacionCadaMinuto() {
+  var triggers = ScriptApp.getProjectTriggers();
+  for (var i = 0; i < triggers.length; i++) {
+    if (triggers[i].getHandlerFunction() === 'syncBankEmails') ScriptApp.deleteTrigger(triggers[i]);
+  }
+  ScriptApp.newTrigger('syncBankEmails').timeBased().everyMinutes(1).create();
+  syncBankEmails();
+}`;
+  }
+
+  function copyGmailAppsScript() {
+    if (!newSecretOnce) return;
+    void navigator.clipboard.writeText(buildGmailAppsScript(newSecretOnce));
+    setCopiedGmailScript(true);
+    setTimeout(() => setCopiedGmailScript(false), 2500);
   }
 
   async function handleRevokeWebhookKey(id: string) {
@@ -574,14 +677,42 @@ function SettingsContent({ ctx }: { ctx: ShellContextValue }) {
             </div>
 
             {newSecretOnce && (
-              <div className="mb-3 rounded-md border border-amber-300 bg-amber-50/70 p-3 text-xs text-amber-950 dark:border-amber-500/35 dark:bg-amber-500/10 dark:text-amber-200">
-                <div className="font-semibold">Guarda este secreto ahora (solo se muestra una vez):</div>
-                <div className="mt-1.5 break-all font-mono text-[11px] leading-relaxed">
+              <div className="mb-3 space-y-2.5 rounded-md border border-amber-300 bg-amber-50/70 p-3 text-xs text-amber-950 dark:border-amber-500/35 dark:bg-amber-500/10 dark:text-amber-200">
+                <div className="font-semibold">
+                  Guarda este secreto ahora (solo se muestra una vez):
+                </div>
+                <div className="break-all font-mono text-[11px] leading-relaxed">
                   Prefijo: {newSecretOnce.prefix}
                   <br />
                   Secreto: {newSecretOnce.secret}
                   <br />
-                  Endpoint: POST {newSecretOnce.url}
+                  Comprobantes: POST {newSecretOnce.url}
+                  <br />
+                  Gmail Bancario: POST {newSecretOnce.gmailUrl}
+                </div>
+                <div className="flex flex-wrap items-center gap-2 border-t border-amber-300/60 pt-2.5 dark:border-amber-500/25">
+                  <button
+                    type="button"
+                    onClick={copyGmailAppsScript}
+                    className="vp-btn-primary inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[11px] font-medium"
+                  >
+                    {copiedGmailScript ? (
+                      <Check className="h-3.5 w-3.5" />
+                    ) : (
+                      <Copy className="h-3.5 w-3.5" />
+                    )}
+                    {copiedGmailScript
+                      ? 'Script Gmail copiado'
+                      : 'Copiar Script Gmail (USD 0, sin dominio)'}
+                  </button>
+                  <a
+                    href="https://script.google.com/home/start"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-[11px] font-medium underline underline-offset-2"
+                  >
+                    Abrir Google Apps Script →
+                  </a>
                 </div>
               </div>
             )}

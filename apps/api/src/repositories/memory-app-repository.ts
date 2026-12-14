@@ -621,7 +621,7 @@ export class MemoryAppRepository implements AppRepository {
 
   public async recordInboundEmail(input: {
     tenantId: string;
-    provider: 'POSTMARK' | 'CLOUDFLARE' | 'GENERIC';
+    provider: 'POSTMARK' | 'CLOUDFLARE' | 'GMAIL_SCRIPT' | 'GENERIC';
     providerMessageId: string;
     rfcMessageId: string | null;
     fromAddress: string;

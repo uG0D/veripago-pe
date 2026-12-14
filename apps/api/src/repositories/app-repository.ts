@@ -266,7 +266,7 @@ export interface AppRepository {
 
   recordInboundEmail(input: {
     tenantId: string;
-    provider: 'POSTMARK' | 'CLOUDFLARE' | 'GENERIC';
+    provider: 'POSTMARK' | 'CLOUDFLARE' | 'GMAIL_SCRIPT' | 'GENERIC';
     providerMessageId: string;
     rfcMessageId: string | null;
     fromAddress: string;

@@ -157,7 +157,7 @@ export type NormalizedReceiptData = z.infer<typeof NormalizedReceiptDataSchema>;
 // Contrato de Correos Entrantes y Movimientos Reales (Módulo 3)
 // =============================================================================
 
-export const InboundEmailProviderSchema = z.enum(['POSTMARK', 'CLOUDFLARE', 'GENERIC']);
+export const InboundEmailProviderSchema = z.enum(['POSTMARK', 'CLOUDFLARE', 'GMAIL_SCRIPT', 'GENERIC']);
 export type InboundEmailProvider = z.infer<typeof InboundEmailProviderSchema>;
 
 export const InboundEmailEnvelopeSchema = z.object({

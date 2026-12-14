@@ -9,7 +9,7 @@ Este documento cubre el despliegue productivo 100% gratuito en HTTPS, monitoreo 
 | **Base de Datos + Storage** | **Supabase** (`veripago-pe`, PostgreSQL 17 + RLS + bucket privado `receipts`) | Ya aprovisionada (`anithfkuzwrzxibheebe`) en `us-east-1` con 0 alertas de seguridad. |
 | **Web + Backend API** | **Vercel (Hobby Free)** (`apps/web`, Fluid Compute región `iad1`) | Un solo dominio HTTPS que sirve Next.js 15 + Fastify API (`/api/v1/*`), SSE (`/api/v1/events/stream`) y **Vercel Schedules** cada 15 min para expirar pendientes (`RF-406`), sin cold-starts de 50 s ni cuentas adicionales. |
 | **OCR Real (2 niveles)** | **Google AI Studio / Gemini API (Free Tier)** | `Interactions API` v1 con `store: false` (`gemini-3.5-flash-lite` → `gemini-4-hydrogen`). |
-| **Correo Bancario** | **Postmark Inbound** (100/mes) o **Cloudflare Email Worker** (`infra/cloudflare-email-worker`) | Reenvío bancario Perú con verificación SPF/DKIM/DMARC y firma HMAC. |
+| **Correo Bancario** | **Gmail Apps Script** (`infra/gmail-apps-script/`, sin dominio, USD 0) o **Cloudflare Email Worker** / **Postmark** | Lectura automática de alertas bancarias Perú con verificación SPF/DKIM/DMARC y firma HMAC-SHA256 por comercio. |
 | **CI y Backup Diario** | **GitHub Actions** (`.github/workflows/`) | CI automático + `pg_dump` diario (3:00 AM Lima) con retención de 14 días. |
 | **Monitoreo Uptime** | **UptimeRobot** o **Better Stack** (Free) + **Vercel Custom Metrics** | Ping HTTPS cada 5 min a `https://<tu-app>.vercel.app/api/v1/health`. |
 

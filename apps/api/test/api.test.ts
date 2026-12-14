@@ -237,6 +237,63 @@ describe('Fastify REST API Integration Tests (ENT-05 Backend)', () => {
     });
     expect(whBadSig.statusCode).toBe(401);
 
+    // 5b. Gmail Apps Script Inbound Email Webhook (HMAC-SHA256 + Antispoofing RN-10 + Idempotency)
+    const gmailBody = JSON.stringify({
+      messageId: '193a8f12bc009911',
+      from: 'BCP Notificaciones <notificaciones@bcp.com.pe>',
+      subject: 'Constancia de Transferencia BCP - Abono recibido',
+      textBody:
+        'Estimado cliente, recibiste una transferencia por S/ 75.00 de Rosa Morales. Número de operación: 99812345. Cuenta destino ****4821.',
+      headers: {
+        'authentication-results': 'mx.google.com; dkim=pass header.i=@bcp.com.pe; spf=pass; dmarc=pass',
+        'message-id': '<bcp-99812345@bcp.com.pe>',
+      },
+      receivedAt: nowLima.toISOString(),
+    });
+    const gmailSig = signWebhookPayload(secretOnce, ts, gmailBody);
+    const gmailOk = await app.inject({
+      method: 'POST',
+      url: `/api/v1/webhooks/gmail-inbound/${slugA}`,
+      headers: {
+        'content-type': 'application/json',
+        'x-webhook-key-prefix': keyPrefix,
+        'x-timestamp': String(ts),
+        'x-signature-256': gmailSig,
+      },
+      payload: gmailBody,
+    });
+    expect(gmailOk.statusCode).toBe(200);
+    expect(gmailOk.json().parseStatus).toBe('PARSED');
+    expect(gmailOk.json().idempotentReplay).toBe(false);
+    expect(gmailOk.json().movementId).toBeTruthy();
+
+    const gmailReplay = await app.inject({
+      method: 'POST',
+      url: `/api/v1/webhooks/gmail-inbound/${slugA}`,
+      headers: {
+        'content-type': 'application/json',
+        'x-webhook-key-prefix': keyPrefix,
+        'x-timestamp': String(ts),
+        'x-signature-256': gmailSig,
+      },
+      payload: gmailBody,
+    });
+    expect(gmailReplay.statusCode).toBe(200);
+    expect(gmailReplay.json().idempotentReplay).toBe(true);
+
+    const gmailBadSig = await app.inject({
+      method: 'POST',
+      url: `/api/v1/webhooks/gmail-inbound/${slugA}`,
+      headers: {
+        'content-type': 'application/json',
+        'x-webhook-key-prefix': keyPrefix,
+        'x-timestamp': String(ts),
+        'x-signature-256': 'sha256=' + 'f'.repeat(64),
+      },
+      payload: gmailBody,
+    });
+    expect(gmailBadSig.statusCode).toBe(401);
+
     // 6. Cash Close Summary + CSV & 3-sheet XLSX Export (RF-507 / RF-508)
     const todayStr = nowLima.toISOString().slice(0, 10);
     const summaryRes = await app.inject({

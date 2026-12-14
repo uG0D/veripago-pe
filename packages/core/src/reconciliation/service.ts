@@ -470,11 +470,9 @@ export class ReconciliationService {
   ): Promise<CashCloseSummary> {
     return this.store.withTenantLock(tenantId, async (tx) => {
       const { baseCurrency } = await tx.getTenantConfig();
-      const [orders, receipts, movements] = await Promise.all([
-        tx.listOrdersInPeriod(period.fromIso, period.toIso),
-        tx.listReceiptsInPeriod(period.fromIso, period.toIso),
-        tx.listMovementsInPeriod(period.fromIso, period.toIso),
-      ]);
+      const orders = await tx.listOrdersInPeriod(period.fromIso, period.toIso);
+      const receipts = await tx.listReceiptsInPeriod(period.fromIso, period.toIso);
+      const movements = await tx.listMovementsInPeriod(period.fromIso, period.toIso);
 
       const movementById = new Map<string, BankMovementRecord>(movements.map((m) => [m.id, m]));
 
@@ -617,11 +615,9 @@ export class ReconciliationService {
       throw new DomainOperationError('ORDER_NOT_FOUND', 'Pedido no encontrado.', 404);
     }
 
-    const [receivingAccounts, priorReceipts, tenantMovements] = await Promise.all([
-      tx.listReceivingAccounts(),
-      tx.listPriorReceiptsForTenant(),
-      tx.listMovementsForTenantForUpdate(),
-    ]);
+    const receivingAccounts = await tx.listReceivingAccounts();
+    const priorReceipts = await tx.listPriorReceiptsForTenant();
+    const tenantMovements = await tx.listMovementsForTenantForUpdate();
 
     const decision = evaluateReconciliationRules({
       receipt,

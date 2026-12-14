@@ -31,6 +31,7 @@ import {
   type BankStatementPreset,
   type CurrencyCode,
   type EntityCode,
+  type InboundEmailEnvelope,
   type OcrProviderAdapter,
   type StatementColumnMapping,
 } from '@conciliador/core';
@@ -654,6 +655,7 @@ export async function buildApp(opts: BuildAppOptions): Promise<FastifyInstance> 
       label: record.label,
       secretOnce: rawSecret, // Solo se muestra al crearse
       webhookUrl: `/api/v1/webhooks/receipts/${auth.tenant.inboundEmailSlug}`,
+      gmailWebhookUrl: `/api/v1/webhooks/gmail-inbound/${auth.tenant.inboundEmailSlug}`,
     });
   });
 
@@ -1691,28 +1693,11 @@ export async function buildApp(opts: BuildAppOptions): Promise<FastifyInstance> 
     });
   });
 
-  app.post('/api/v1/webhooks/inbound-email', async (req, reply) => {
-    const providerQuery = ((req.query as { provider?: string }).provider ?? 'postmark').toLowerCase();
-    const rawBody = req.rawBodyText ?? JSON.stringify(req.body ?? {});
-    const headerMap: Record<string, string | undefined> = {};
-    for (const [k, v] of Object.entries(req.headers)) {
-      headerMap[k.toLowerCase()] = Array.isArray(v) ? v[0] : v;
-    }
-
-    const envelope =
-      providerQuery === 'cloudflare'
-        ? cloudflareAdapter.parseWebhook(rawBody, headerMap)
-        : postmarkAdapter.parseWebhook(rawBody, headerMap);
-
-    const slug = extractTenantSlugFromRecipient(envelope.toAddress);
-    if (!slug) {
-      return sendError(reply, 404, 'INVALID_RECIPIENT', 'Casilla inbound no reconocida.', req.correlationId);
-    }
-    const tenant = await repo.getTenantByInboundSlug(slug);
-    if (!tenant) {
-      return sendError(reply, 404, 'TENANT_NOT_FOUND', 'Comercio no encontrado.', req.correlationId);
-    }
-
+  async function processInboundEmailEnvelope(
+    tenant: TenantRecord,
+    envelope: InboundEmailEnvelope,
+    correlationId: string,
+  ) {
     const ingested = emailIngestion.ingest(envelope, tenant.id);
     const emailRec = await repo.recordInboundEmail({
       tenantId: tenant.id,
@@ -1731,7 +1716,7 @@ export async function buildApp(opts: BuildAppOptions): Promise<FastifyInstance> 
     });
 
     if (!emailRec.inserted) {
-      return { idempotentReplay: true, parseStatus: ingested.parseStatus };
+      return { idempotentReplay: true, parseStatus: ingested.parseStatus, movementId: null, deferredVerifiedCount: 0 };
     }
 
     let movementId: string | null = null;
@@ -1760,7 +1745,7 @@ export async function buildApp(opts: BuildAppOptions): Promise<FastifyInstance> 
 
       if (mov.inserted) {
         const deferred = await reconciliation.reconcileDeferredForTenant(tenant.id, {
-          correlationId: req.correlationId,
+          correlationId,
         });
         deferredVerifiedCount = deferred.verifiedCount;
         eventBus.publish({
@@ -1771,7 +1756,6 @@ export async function buildApp(opts: BuildAppOptions): Promise<FastifyInstance> 
         });
       }
     } else if (ingested.parseStatus === 'QUARANTINED') {
-      // Registrar movimiento en CUARENTENA para revisión del ADMIN
       const fallbackFp = computeMovementDedupFingerprint({
         tenantId: tenant.id,
         entityCode: 'OTRO',
@@ -1808,6 +1792,102 @@ export async function buildApp(opts: BuildAppOptions): Promise<FastifyInstance> 
       movementId,
       deferredVerifiedCount,
     };
+  }
+
+  app.post('/api/v1/webhooks/inbound-email', async (req, reply) => {
+    const providerQuery = ((req.query as { provider?: string }).provider ?? 'postmark').toLowerCase();
+    const rawBody = req.rawBodyText ?? JSON.stringify(req.body ?? {});
+    const headerMap: Record<string, string | undefined> = {};
+    for (const [k, v] of Object.entries(req.headers)) {
+      headerMap[k.toLowerCase()] = Array.isArray(v) ? v[0] : v;
+    }
+
+    const envelope =
+      providerQuery === 'cloudflare'
+        ? cloudflareAdapter.parseWebhook(rawBody, headerMap)
+        : postmarkAdapter.parseWebhook(rawBody, headerMap);
+
+    const slug = extractTenantSlugFromRecipient(envelope.toAddress);
+    if (!slug) {
+      return sendError(reply, 404, 'INVALID_RECIPIENT', 'Casilla inbound no reconocida.', req.correlationId);
+    }
+    const tenant = await repo.getTenantByInboundSlug(slug);
+    if (!tenant) {
+      return sendError(reply, 404, 'TENANT_NOT_FOUND', 'Comercio no encontrado.', req.correlationId);
+    }
+
+    return processInboundEmailEnvelope(tenant, envelope, req.correlationId);
+  });
+
+  const GmailInboundPayloadSchema = z.object({
+    messageId: z.string().min(1).max(200),
+    rfcMessageId: z.string().max(300).nullable().optional(),
+    from: z.string().min(3).max(320),
+    fromName: z.string().max(200).nullable().optional(),
+    subject: z.string().max(500).default(''),
+    textBody: z.string().max(200_000).default(''),
+    htmlBody: z.string().max(200_000).default(''),
+    headers: z.record(z.string()).default({}),
+    receivedAt: z.string().optional(),
+  });
+
+  /**
+   * Conector gratuito sin dominio propio (Google Apps Script sobre el Gmail del comercio).
+   * Autenticado por llave HMAC-SHA256 propia del tenant (`X-Webhook-Key-Prefix` + `X-Timestamp` + `X-Signature-256`)
+   * y sometido al mismo motor antispoofing SPF/DKIM/DMARC (RN-10) y parsers bancarios de Perú.
+   */
+  app.post('/api/v1/webhooks/gmail-inbound/:tenantSlug', async (req, reply) => {
+    const { tenantSlug } = req.params as { tenantSlug: string };
+    const tenant = await repo.getTenantByInboundSlug(tenantSlug);
+    if (!tenant) {
+      return sendError(reply, 404, 'TENANT_NOT_FOUND', 'Comercio no encontrado.', req.correlationId);
+    }
+
+    const keyPrefix = req.headers['x-webhook-key-prefix'];
+    if (typeof keyPrefix !== 'string' || !keyPrefix) {
+      return sendError(reply, 401, 'MISSING_KEY_PREFIX', 'Falta cabecera X-Webhook-Key-Prefix.', req.correlationId);
+    }
+
+    const keyRec = await repo.findActiveWebhookKey(tenant.id, keyPrefix);
+    if (!keyRec) {
+      return sendError(reply, 401, 'INVALID_WEBHOOK_KEY', 'Llave webhook inválida o revocada.', req.correlationId);
+    }
+
+    const secret = decryptSecret(keyRec.secretEncrypted, config.webhookEncryptionKeyHex);
+    const sigCheck = verifyWebhookSignature({
+      secret,
+      signatureHeader: req.headers['x-signature-256'] as string | undefined,
+      timestampHeader: req.headers['x-timestamp'] as string | undefined,
+      rawBody: req.rawBodyText ?? JSON.stringify(req.body ?? {}),
+    });
+    if (!sigCheck.valid) {
+      return sendError(reply, 401, 'INVALID_SIGNATURE', sigCheck.reason ?? 'Firma inválida.', req.correlationId);
+    }
+
+    const payload = GmailInboundPayloadSchema.parse(req.body);
+    const emailExtract = payload.from.match(/<([^>\s]+@[^>\s]+)>/)?.[1] ?? payload.from.trim();
+    const lowerHeaders: Record<string, string> = {};
+    for (const [k, v] of Object.entries(payload.headers)) {
+      lowerHeaders[k.toLowerCase()] = v;
+    }
+
+    const envelope: InboundEmailEnvelope = {
+      provider: 'GMAIL_SCRIPT',
+      providerMessageId: payload.messageId.startsWith('gmail:')
+        ? payload.messageId
+        : `gmail:${payload.messageId}`,
+      rfcMessageId: payload.rfcMessageId ?? lowerHeaders['message-id'] ?? null,
+      fromAddress: emailExtract.toLowerCase(),
+      fromName: payload.fromName ?? null,
+      toAddress: `abonos.${tenant.inboundEmailSlug}@${config.inboundEmailDomain}`,
+      subject: payload.subject,
+      textBody: payload.textBody,
+      htmlBody: payload.htmlBody,
+      headers: lowerHeaders,
+      receivedAtIso: payload.receivedAt ?? new Date().toISOString(),
+    };
+
+    return processInboundEmailEnvelope(tenant, envelope, req.correlationId);
   });
 
   // ===========================================================================

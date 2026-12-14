@@ -685,20 +685,18 @@ export class PostgresAppRepository implements AppRepository {
     filters?: { status?: string; channel?: string; search?: string },
   ): Promise<Array<{ order: OrderRecord; receipts: PaymentReceiptRecord[] }>> {
     return withTenantTx(this.db, tenantId, async (tx) => {
-      const [orderRows, receiptRows] = await Promise.all([
-        tx
-          .select()
-          .from(orders)
-          .where(eq(orders.tenantId, tenantId))
-          .orderBy(desc(orders.createdAt))
-          .limit(300),
-        tx
-          .select()
-          .from(paymentReceipts)
-          .where(eq(paymentReceipts.tenantId, tenantId))
-          .orderBy(desc(paymentReceipts.createdAt))
-          .limit(1000),
-      ]);
+      const orderRows = await tx
+        .select()
+        .from(orders)
+        .where(eq(orders.tenantId, tenantId))
+        .orderBy(desc(orders.createdAt))
+        .limit(300);
+      const receiptRows = await tx
+        .select()
+        .from(paymentReceipts)
+        .where(eq(paymentReceipts.tenantId, tenantId))
+        .orderBy(desc(paymentReceipts.createdAt))
+        .limit(1000);
 
       const byOrder = new Map<string, PaymentReceiptRecord[]>();
       for (const r of receiptRows) {
@@ -1088,7 +1086,7 @@ export class PostgresAppRepository implements AppRepository {
 
   public async recordInboundEmail(input: {
     tenantId: string;
-    provider: 'POSTMARK' | 'CLOUDFLARE' | 'GENERIC';
+    provider: 'POSTMARK' | 'CLOUDFLARE' | 'GMAIL_SCRIPT' | 'GENERIC';
     providerMessageId: string;
     rfcMessageId: string | null;
     fromAddress: string;
@@ -1207,32 +1205,30 @@ export class PostgresAppRepository implements AppRepository {
     return withTenantTx(this.db, tenantId, async (tx) => {
       const fromDate = new Date(fromIso);
       const toDate = new Date(toIso);
-      const [oRows, rRows, mRows] = await Promise.all([
-        tx
-          .select()
-          .from(orders)
-          .where(and(eq(orders.tenantId, tenantId), gte(orders.createdAt, fromDate), lte(orders.createdAt, toDate))),
-        tx
-          .select()
-          .from(paymentReceipts)
-          .where(
-            and(
-              eq(paymentReceipts.tenantId, tenantId),
-              gte(paymentReceipts.createdAt, fromDate),
-              lte(paymentReceipts.createdAt, toDate),
-            ),
+      const oRows = await tx
+        .select()
+        .from(orders)
+        .where(and(eq(orders.tenantId, tenantId), gte(orders.createdAt, fromDate), lte(orders.createdAt, toDate)));
+      const rRows = await tx
+        .select()
+        .from(paymentReceipts)
+        .where(
+          and(
+            eq(paymentReceipts.tenantId, tenantId),
+            gte(paymentReceipts.createdAt, fromDate),
+            lte(paymentReceipts.createdAt, toDate),
           ),
-        tx
-          .select()
-          .from(bankMovements)
-          .where(
-            and(
-              eq(bankMovements.tenantId, tenantId),
-              gte(bankMovements.occurredAt, fromDate),
-              lte(bankMovements.occurredAt, toDate),
-            ),
+        );
+      const mRows = await tx
+        .select()
+        .from(bankMovements)
+        .where(
+          and(
+            eq(bankMovements.tenantId, tenantId),
+            gte(bankMovements.occurredAt, fromDate),
+            lte(bankMovements.occurredAt, toDate),
           ),
-      ]);
+        );
       return {
         orders: oRows.map(mapOrder),
         receipts: rRows.map(mapReceipt),
