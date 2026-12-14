@@ -4,7 +4,6 @@ import { useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
-  ShieldCheck,
   Inbox,
   Landmark,
   FileSpreadsheet,
@@ -13,9 +12,10 @@ import {
   LogOut,
   Menu,
   X,
-  Radio,
 } from 'lucide-react';
 import { apiFetch, formatDateTimePeru, type AuthSessionUser, type AuthTenant } from '@/lib/api';
+import { BrandMark } from '@/components/BrandMark';
+import { ThemeToggle } from '@/components/ThemeProvider';
 
 interface NotificationItem {
   id: string;
@@ -132,10 +132,12 @@ export function AppShell({
 
   if (loading || !user || !tenant) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50">
-        <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-5 py-4 shadow-sm">
-          <div className="h-4 w-4 animate-spin rounded-full border-2 border-blue-600 border-t-transparent" />
-          <span className="text-sm font-medium text-slate-600">Cargando panel antifraude...</span>
+      <div className="flex min-h-screen items-center justify-center bg-[var(--bg-canvas)]">
+        <div className="flex items-center gap-3 rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] px-4 py-3">
+          <div className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-[var(--accent)] border-t-transparent" />
+          <span className="text-xs font-medium text-[var(--ink-secondary)]">
+            Cargando entorno financiero...
+          </span>
         </div>
       </div>
     );
@@ -144,20 +146,23 @@ export function AppShell({
   const unreadCount = notifications.filter((n) => !n.readAtIso).length;
 
   return (
-    <div className="min-h-screen bg-slate-50 lg:flex">
-      {/* Sidebar Escritorio */}
-      <aside className="hidden w-64 shrink-0 border-r border-slate-200 bg-white lg:flex lg:flex-col">
-        <div className="flex h-16 items-center gap-2.5 border-b border-slate-200 px-5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-700 text-white shadow-sm">
-            <ShieldCheck className="h-5 w-5" />
-          </div>
-          <div className="min-w-0">
-            <div className="truncate text-sm font-bold tracking-tight text-slate-900">VeriPago PE</div>
-            <div className="truncate text-[11px] text-slate-500">{tenant.name}</div>
+    <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--ink-primary)] lg:flex">
+      {/* Sidebar Escritorio — Rail arquitectónico limpio */}
+      <aside className="hidden w-60 shrink-0 border-r border-[var(--border)] bg-[var(--bg-rail)] lg:flex lg:flex-col">
+        <div className="flex h-14 items-center gap-2.5 border-b border-[var(--border)] px-4">
+          <BrandMark size={24} />
+          <div className="min-w-0 leading-tight">
+            <div className="truncate text-[13px] font-semibold tracking-tight text-[var(--ink-primary)]">
+              VeriPago
+            </div>
+            <div className="truncate text-[11px] text-[var(--ink-muted)]">{tenant.name}</div>
           </div>
         </div>
 
-        <nav className="flex-1 space-y-1 p-3">
+        <nav className="flex-1 space-y-0.5 p-2.5">
+          <div className="px-2.5 pb-1.5 pt-2 text-[10px] font-medium uppercase tracking-[0.06em] text-[var(--ink-muted)]">
+            Operación
+          </div>
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const active =
@@ -168,48 +173,64 @@ export function AppShell({
               <Link
                 key={item.href}
                 href={item.href}
-                className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition ${
+                className={`relative flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] transition ${
                   active
-                    ? 'bg-blue-50 text-blue-700'
-                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                    ? 'bg-[var(--bg-surface)] font-medium text-[var(--ink-primary)] shadow-[0_1px_2px_rgba(0,0,0,0.04)] ring-1 ring-[var(--border)]'
+                    : 'text-[var(--ink-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--ink-primary)]'
                 }`}
               >
-                <Icon className="h-4 w-4 shrink-0" />
+                {active && (
+                  <span className="absolute left-0 top-1.5 bottom-1.5 w-[2px] rounded-r bg-[var(--accent)]" />
+                )}
+                <Icon
+                  className={`h-4 w-4 shrink-0 ${
+                    active ? 'text-[var(--ink-primary)]' : 'text-[var(--ink-muted)]'
+                  }`}
+                />
                 {item.label}
               </Link>
             );
           })}
         </nav>
 
-        <div className="border-t border-slate-200 p-4">
-          <div className="mb-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
-            <div className="flex items-center justify-between text-xs">
-              <span className="font-medium text-slate-600">Motor OCR</span>
-              <span
-                className={`font-semibold ${geminiEnabled ? 'text-emerald-700' : 'text-amber-700'}`}
-              >
-                {geminiEnabled ? 'Gemini Activo' : 'Modo Local'}
-              </span>
+        {/* Telemetría operativa discreta */}
+        <div className="border-t border-[var(--border)] px-4 py-3.5">
+          <dl className="space-y-1.5 text-[11px]">
+            <div className="flex items-center justify-between">
+              <dt className="text-[var(--ink-muted)]">OCR</dt>
+              <dd className="inline-flex items-center gap-1.5 font-mono text-[11px] font-medium text-[var(--ink-primary)]">
+                <span
+                  className={`h-1.5 w-1.5 rounded-full ${
+                    geminiEnabled ? 'bg-emerald-500' : 'bg-amber-500'
+                  }`}
+                />
+                {geminiEnabled ? 'Gemini v1' : 'Local'}
+              </dd>
             </div>
-            <div className="mt-1 flex items-center justify-between text-xs">
-              <span className="text-slate-500">Despacho</span>
-              <span className="font-medium text-slate-800">
-                {tenant.dispatchPolicy === 'STRICT' ? 'Estricto' : 'Flexible Audit.'}
-              </span>
+            <div className="flex items-center justify-between">
+              <dt className="text-[var(--ink-muted)]">Despacho</dt>
+              <dd className="font-mono text-[11px] text-[var(--ink-secondary)]">
+                {tenant.dispatchPolicy === 'STRICT' ? 'Estricto' : 'Flexible'}
+              </dd>
             </div>
-          </div>
+          </dl>
 
-          <div className="flex items-center justify-between">
+          <div className="mt-3.5 flex items-center justify-between border-t border-[var(--border)] pt-3">
             <div className="min-w-0">
-              <p className="truncate text-xs font-semibold text-slate-900">{user.fullName}</p>
-              <p className="text-[11px] font-medium text-blue-700">{user.role}</p>
+              <p className="truncate text-xs font-medium text-[var(--ink-primary)]">
+                {user.fullName}
+              </p>
+              <p className="font-mono text-[10px] uppercase tracking-wider text-[var(--ink-muted)]">
+                {user.role}
+              </p>
             </div>
             <button
               onClick={handleLogout}
               title="Cerrar sesión"
-              className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+              aria-label="Cerrar sesión"
+              className="rounded-md p-1.5 text-[var(--ink-muted)] transition hover:bg-[var(--bg-hover)] hover:text-[var(--ink-primary)]"
             >
-              <LogOut className="h-4 w-4" />
+              <LogOut className="h-3.5 w-3.5" />
             </button>
           </div>
         </div>
@@ -218,18 +239,26 @@ export function AppShell({
       {/* Drawer Móvil */}
       {mobileOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
-          <div className="fixed inset-0 bg-slate-900/40" onClick={() => setMobileOpen(false)} />
-          <div className="relative flex w-72 max-w-[85vw] flex-col bg-white shadow-xl">
-            <div className="flex h-16 items-center justify-between border-b border-slate-200 px-4">
-              <div className="flex items-center gap-2">
-                <ShieldCheck className="h-5 w-5 text-blue-700" />
-                <span className="font-bold text-slate-900">{tenant.name}</span>
+          <div
+            className="fixed inset-0 bg-black/50 backdrop-blur-[1px]"
+            onClick={() => setMobileOpen(false)}
+          />
+          <div className="relative flex w-72 max-w-[85vw] flex-col border-r border-[var(--border)] bg-[var(--bg-rail)] shadow-2xl">
+            <div className="flex h-14 items-center justify-between border-b border-[var(--border)] px-4">
+              <div className="flex items-center gap-2.5">
+                <BrandMark size={22} />
+                <span className="text-sm font-semibold text-[var(--ink-primary)]">
+                  {tenant.name}
+                </span>
               </div>
-              <button onClick={() => setMobileOpen(false)} className="rounded-lg p-1.5 text-slate-500">
-                <X className="h-5 w-5" />
+              <button
+                onClick={() => setMobileOpen(false)}
+                className="rounded-md p-1.5 text-[var(--ink-muted)] hover:bg-[var(--bg-hover)]"
+              >
+                <X className="h-4 w-4" />
               </button>
             </div>
-            <nav className="flex-1 space-y-1 p-3">
+            <nav className="flex-1 space-y-0.5 p-2.5">
               {NAV_ITEMS.map((item) => {
                 const Icon = item.icon;
                 const active =
@@ -241,8 +270,10 @@ export function AppShell({
                     key={item.href}
                     href={item.href}
                     onClick={() => setMobileOpen(false)}
-                    className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium ${
-                      active ? 'bg-blue-50 text-blue-700' : 'text-slate-700 hover:bg-slate-100'
+                    className={`flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] ${
+                      active
+                        ? 'bg-[var(--bg-surface)] font-medium text-[var(--ink-primary)] ring-1 ring-[var(--border)]'
+                        : 'text-[var(--ink-secondary)] hover:bg-[var(--bg-hover)]'
                     }`}
                   >
                     <Icon className="h-4 w-4" />
@@ -251,12 +282,12 @@ export function AppShell({
                 );
               })}
             </nav>
-            <div className="border-t border-slate-200 p-4">
+            <div className="border-t border-[var(--border)] p-3">
               <button
                 onClick={handleLogout}
-                className="flex w-full items-center justify-center gap-2 rounded-lg border border-slate-200 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                className="vp-btn-secondary flex w-full items-center justify-center gap-2 rounded-md py-2 text-xs font-medium"
               >
-                <LogOut className="h-4 w-4" />
+                <LogOut className="h-3.5 w-3.5" />
                 Cerrar sesión
               </button>
             </div>
@@ -266,85 +297,99 @@ export function AppShell({
 
       {/* Contenido Principal */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-slate-200 bg-white/95 px-4 backdrop-blur lg:px-8">
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-[var(--border)] bg-[var(--bg-canvas)]/90 px-4 backdrop-blur-md lg:px-8">
           <div className="flex items-center gap-3">
             <button
               onClick={() => setMobileOpen(true)}
-              className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden"
+              aria-label="Abrir menú"
+              className="rounded-md p-1.5 text-[var(--ink-secondary)] hover:bg-[var(--bg-hover)] lg:hidden"
             >
-              <Menu className="h-5 w-5" />
+              <Menu className="h-4 w-4" />
             </button>
-            <div className="flex items-center gap-2">
-              <span
-                className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                  sseConnected
-                    ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/20'
-                    : 'bg-slate-100 text-slate-500'
-                }`}
-              >
-                <Radio className="h-3 w-3" />
-                {sseConnected ? 'Tiempo real' : 'Conectando'}
+            <div className="flex items-center gap-3 text-xs">
+              <span className="inline-flex items-center gap-1.5 text-[var(--ink-secondary)]">
+                <span
+                  className={`h-1.5 w-1.5 rounded-full ${
+                    sseConnected ? 'bg-emerald-500' : 'bg-amber-500'
+                  }`}
+                />
+                <span className="font-medium text-[var(--ink-primary)]">
+                  {sseConnected ? 'Tiempo real' : 'Conectando'}
+                </span>
               </span>
-              <span className="hidden text-xs text-slate-500 sm:inline">
-                Moneda base: <strong className="text-slate-700">{tenant.baseCurrency}</strong> · Solo lectura bancaria
+              <span className="hidden text-[var(--border-strong)] sm:inline">|</span>
+              <span className="hidden text-[var(--ink-muted)] sm:inline">
+                Moneda{' '}
+                <strong className="font-mono font-medium text-[var(--ink-primary)]">
+                  {tenant.baseCurrency}
+                </strong>{' '}
+                · Solo lectura bancaria
               </span>
             </div>
           </div>
 
-          <div className="relative flex items-center gap-3">
+          <div className="relative flex items-center gap-2">
+            <ThemeToggle />
+
             <button
               onClick={() => setNotifOpen((o) => !o)}
-              className="relative rounded-lg border border-slate-200 bg-white p-2 text-slate-600 hover:bg-slate-50"
+              className="relative inline-flex h-8 w-8 items-center justify-center rounded-md border border-[var(--border)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] transition hover:bg-[var(--bg-hover)] hover:text-[var(--ink-primary)]"
               aria-label="Notificaciones"
             >
-              <Bell className="h-4 w-4" />
+              <Bell className="h-3.5 w-3.5" />
               {unreadCount > 0 && (
-                <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-bold text-white">
+                <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 font-mono text-[9px] font-bold text-white">
                   {unreadCount}
                 </span>
               )}
             </button>
 
             {notifOpen && (
-              <div className="absolute right-0 top-12 z-40 w-80 max-w-[90vw] rounded-xl border border-slate-200 bg-white shadow-xl">
-                <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
-                  <span className="text-sm font-semibold text-slate-900">Alertas y Actividad</span>
+              <div className="absolute right-0 top-10 z-40 w-80 max-w-[90vw] overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] shadow-xl">
+                <div className="flex items-center justify-between border-b border-[var(--border)] px-3.5 py-2.5">
+                  <span className="text-xs font-semibold text-[var(--ink-primary)]">
+                    Alertas y Actividad
+                  </span>
                   <button
                     onClick={() => setNotifOpen(false)}
-                    className="text-xs text-slate-400 hover:text-slate-700"
+                    className="text-[11px] text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
                   >
                     Cerrar
                   </button>
                 </div>
-                <div className="max-h-80 divide-y divide-slate-100 overflow-y-auto">
+                <div className="max-h-80 divide-y divide-[var(--border)] overflow-y-auto">
                   {notifications.length === 0 ? (
-                    <p className="p-4 text-center text-xs text-slate-500">Sin notificaciones recientes.</p>
+                    <p className="p-5 text-center text-xs text-[var(--ink-muted)]">
+                      Sin notificaciones recientes.
+                    </p>
                   ) : (
                     notifications.slice(0, 12).map((n) => (
                       <div
                         key={n.id}
                         onClick={() => !n.readAtIso && void handleReadNotif(n.id)}
-                        className={`cursor-pointer p-3 transition hover:bg-slate-50 ${
-                          !n.readAtIso ? 'bg-blue-50/40' : ''
+                        className={`cursor-pointer p-3 transition hover:bg-[var(--bg-hover)] ${
+                          !n.readAtIso ? 'bg-[var(--accent-soft)]' : ''
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span
-                            className={`text-xs font-semibold ${
+                            className={`text-xs font-medium ${
                               n.severity === 'CRITICA'
-                                ? 'text-rose-700'
+                                ? 'text-rose-600 dark:text-rose-400'
                                 : n.severity === 'ALTA'
-                                  ? 'text-amber-700'
-                                  : 'text-slate-900'
+                                  ? 'text-amber-700 dark:text-amber-400'
+                                  : 'text-[var(--ink-primary)]'
                             }`}
                           >
                             {n.title}
                           </span>
-                          <span className="shrink-0 text-[10px] text-slate-400">
+                          <span className="shrink-0 font-mono text-[10px] text-[var(--ink-muted)]">
                             {formatDateTimePeru(n.createdAtIso)}
                           </span>
                         </div>
-                        <p className="mt-1 text-xs text-slate-600">{n.body}</p>
+                        <p className="mt-1 text-[11px] leading-relaxed text-[var(--ink-secondary)]">
+                          {n.body}
+                        </p>
                       </div>
                     ))
                   )}
@@ -354,7 +399,7 @@ export function AppShell({
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-7xl flex-1 p-4 lg:p-8">
+        <main className="mx-auto w-full max-w-[1320px] flex-1 px-4 py-6 lg:px-8 lg:py-7">
           {children({
             user,
             tenant,

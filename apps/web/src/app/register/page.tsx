@@ -3,8 +3,10 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ShieldCheck, AlertCircle, ArrowRight } from 'lucide-react';
+import { AlertCircle, ArrowRight } from 'lucide-react';
 import { apiFetch, ApiError } from '@/lib/api';
+import { BrandMark } from '@/components/BrandMark';
+import { ThemeToggle } from '@/components/ThemeProvider';
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -40,20 +42,26 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 p-4">
-      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
-        <div className="mb-5 flex items-center gap-2.5">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-700 text-white">
-            <ShieldCheck className="h-5 w-5" />
-          </div>
+    <div className="relative flex min-h-screen items-center justify-center bg-[var(--bg-canvas)] p-6 text-[var(--ink-primary)]">
+      <div className="absolute right-5 top-5">
+        <ThemeToggle />
+      </div>
+
+      <div className="w-full max-w-[420px] rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] p-7 sm:p-8">
+        <div className="mb-6 flex items-center gap-3">
+          <BrandMark size={28} />
           <div>
-            <h1 className="text-lg font-bold text-slate-900">Registrar Comercio (Perú · PEN)</h1>
-            <p className="text-xs text-slate-500">Se creará tu casilla segura de abonos bancarios</p>
+            <h1 className="text-base font-semibold tracking-tight text-[var(--ink-primary)]">
+              Registrar Comercio (Perú · PEN)
+            </h1>
+            <p className="text-xs text-[var(--ink-muted)]">
+              Crearemos tu entorno aislado y casilla segura de abonos
+            </p>
           </div>
         </div>
 
         {error && (
-          <div className="mb-4 flex items-center gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+          <div className="mb-4 flex items-center gap-2 rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300">
             <AlertCircle className="h-4 w-4 shrink-0" />
             {error}
           </div>
@@ -61,41 +69,49 @@ export default function RegisterPage() {
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700">Nombre de tu tienda o negocio</label>
+            <label className="mb-1.5 block text-xs font-medium text-[var(--ink-secondary)]">
+              Nombre de tu tienda o negocio
+            </label>
             <input
               required
               value={tenantName}
               onChange={(e) => setTenantName(e.target.value)}
               placeholder="Ej. Moda Urbana Lima SAC"
-              className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+              className="vp-input w-full rounded-md px-3 py-2 text-sm"
             />
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700">Tu nombre completo (Administrador)</label>
+            <label className="mb-1.5 block text-xs font-medium text-[var(--ink-secondary)]">
+              Tu nombre completo (Administrador)
+            </label>
             <input
               required
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               placeholder="Ej. María López"
-              className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+              className="vp-input w-full rounded-md px-3 py-2 text-sm"
             />
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700">Correo electrónico</label>
+            <label className="mb-1.5 block text-xs font-medium text-[var(--ink-secondary)]">
+              Correo electrónico
+            </label>
             <input
               type="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="admin@tutienda.pe"
-              className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+              className="vp-input w-full rounded-md px-3 py-2 text-sm"
             />
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700">Contraseña (mín. 8 caracteres)</label>
+            <label className="mb-1.5 block text-xs font-medium text-[var(--ink-secondary)]">
+              Contraseña (mín. 8 caracteres)
+            </label>
             <input
               type="password"
               required
@@ -103,23 +119,26 @@ export default function RegisterPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
-              className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+              className="vp-input w-full rounded-md px-3 py-2 text-sm"
             />
           </div>
 
           <button
             type="submit"
             disabled={loading}
-            className="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-700 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-800 disabled:opacity-60"
+            className="vp-btn-primary mt-2 flex w-full items-center justify-center gap-2 rounded-md py-2.5 text-sm font-medium disabled:opacity-50"
           >
             {loading ? 'Creando entorno...' : 'Crear Comercio y Entrar'}
             <ArrowRight className="h-4 w-4" />
           </button>
         </form>
 
-        <p className="mt-6 text-center text-xs text-slate-500">
+        <p className="mt-6 border-t border-[var(--border)] pt-5 text-center text-xs text-[var(--ink-secondary)]">
           ¿Ya tienes cuenta?{' '}
-          <Link href="/login" className="font-semibold text-blue-700 hover:underline">
+          <Link
+            href="/login"
+            className="font-medium text-[var(--accent)] underline-offset-4 hover:underline"
+          >
             Iniciar sesión
           </Link>
         </p>

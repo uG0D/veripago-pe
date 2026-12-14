@@ -139,34 +139,42 @@ export function ReceiptReviewDrawer({
   const alerts = detail?.latestEvaluation?.alerts ?? [];
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-slate-900/50">
-      <div className="flex h-full w-full max-w-5xl flex-col bg-white shadow-2xl">
-        {/* Cabecera */}
-        <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
+    <div className="fixed inset-0 z-50 flex justify-end bg-black/55 backdrop-blur-[1px]">
+      <div className="flex h-full w-full max-w-5xl flex-col border-l border-[var(--border)] bg-[var(--bg-surface)] text-[var(--ink-primary)] shadow-2xl">
+        {/* Cabecera — el botón de cerrar permanece como primer <button> del drawer */}
+        <div className="flex items-center justify-between border-b border-[var(--border)] px-5 py-3.5">
           <div className="flex items-center gap-3">
-            <h2 className="text-base font-bold text-slate-900">
-              Visor de Auditoría Lado a Lado {detail ? `· ${detail.order.orderCode}` : ''}
+            <h2 className="text-sm font-semibold tracking-tight text-[var(--ink-primary)]">
+              Visor de Auditoría Lado a Lado{' '}
+              {detail ? (
+                <span className="font-mono text-[var(--ink-muted)]">· {detail.order.orderCode}</span>
+              ) : null}
             </h2>
             {receipt && <PaymentStatusBadge status={receipt.status} />}
           </div>
           <button
             onClick={onClose}
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+            aria-label="Cerrar visor"
+            className="rounded-md p-1.5 text-[var(--ink-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--ink-primary)]"
           >
-            <X className="h-5 w-5" />
+            <X className="h-4 w-4" />
           </button>
         </div>
 
         {loading || !detail || !receipt ? (
-          <div className="flex flex-1 items-center justify-center p-8 text-sm text-slate-500">
-            {error ? <span className="text-rose-600">{error}</span> : 'Cargando evidencia...'}
+          <div className="flex flex-1 items-center justify-center p-8 text-xs text-[var(--ink-muted)]">
+            {error ? (
+              <span className="text-rose-600 dark:text-rose-400">{error}</span>
+            ) : (
+              'Cargando evidencia...'
+            )}
           </div>
         ) : (
-          <div className="grid flex-1 grid-cols-1 divide-y divide-slate-200 overflow-y-auto lg:grid-cols-2 lg:divide-x lg:divide-y-0">
+          <div className="grid flex-1 grid-cols-1 divide-y divide-[var(--border)] overflow-y-auto lg:grid-cols-2 lg:divide-x lg:divide-y-0">
             {/* COLUMNA IZQUIERDA: Evidencia Visual + Datos OCR + Reglas */}
-            <div className="space-y-4 p-6">
+            <div className="space-y-4 p-5">
               {error && (
-                <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+                <div className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300">
                   {error}
                 </div>
               )}
@@ -177,20 +185,20 @@ export function ReceiptReviewDrawer({
                   {alerts.map((al, i) => (
                     <div
                       key={`${al.code}-${i}`}
-                      className={`flex items-start gap-2.5 rounded-xl border p-3 text-xs ${
+                      className={`flex items-start gap-2.5 rounded-md border p-3 text-xs ${
                         al.severity === 'CRITICA'
-                          ? 'border-rose-300 bg-rose-50 text-rose-900'
+                          ? 'border-rose-200 bg-rose-50/80 text-rose-900 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-200'
                           : al.severity === 'ALTA'
-                            ? 'border-amber-300 bg-amber-50 text-amber-900'
-                            : 'border-blue-200 bg-blue-50 text-blue-900'
+                            ? 'border-amber-200 bg-amber-50/80 text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200'
+                            : 'border-[var(--border)] bg-[var(--bg-subtle)] text-[var(--ink-primary)]'
                       }`}
                     >
-                      <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
+                      <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                       <div>
-                        <div className="font-bold">
+                        <div className="font-mono text-[11px] font-semibold">
                           {al.code} ({al.severity})
                         </div>
-                        <p className="mt-0.5">{al.message}</p>
+                        <p className="mt-0.5 leading-relaxed">{al.message}</p>
                       </div>
                     </div>
                   ))}
@@ -198,22 +206,28 @@ export function ReceiptReviewDrawer({
               )}
 
               {/* Imagen con zoom */}
-              <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
-                <div className="flex items-center justify-between border-b border-slate-200 bg-white px-3 py-2">
-                  <span className="text-xs font-semibold text-slate-700">Evidencia Original Inmutable</span>
+              <div className="overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--bg-subtle)]">
+                <div className="flex items-center justify-between border-b border-[var(--border)] bg-[var(--bg-surface)] px-3 py-2">
+                  <span className="text-[11px] font-medium text-[var(--ink-secondary)]">
+                    Evidencia Original Inmutable
+                  </span>
                   <div className="flex items-center gap-1">
                     <button
                       onClick={() => setZoom((z) => Math.max(0.75, z - 0.25))}
-                      className="rounded p-1 text-slate-600 hover:bg-slate-100"
+                      aria-label="Alejar"
+                      className="rounded p-1 text-[var(--ink-secondary)] hover:bg-[var(--bg-hover)]"
                     >
-                      <ZoomOut className="h-4 w-4" />
+                      <ZoomOut className="h-3.5 w-3.5" />
                     </button>
-                    <span className="text-[11px] font-medium text-slate-500">{Math.round(zoom * 100)}%</span>
+                    <span className="font-mono text-[10px] text-[var(--ink-muted)]">
+                      {Math.round(zoom * 100)}%
+                    </span>
                     <button
                       onClick={() => setZoom((z) => Math.min(2, z + 0.25))}
-                      className="rounded p-1 text-slate-600 hover:bg-slate-100"
+                      aria-label="Acercar"
+                      className="rounded p-1 text-[var(--ink-secondary)] hover:bg-[var(--bg-hover)]"
                     >
-                      <ZoomIn className="h-4 w-4" />
+                      <ZoomIn className="h-3.5 w-3.5" />
                     </button>
                   </div>
                 </div>
@@ -223,23 +237,23 @@ export function ReceiptReviewDrawer({
                     src={detail.imageUrl}
                     alt="Comprobante subido"
                     style={{ transform: `scale(${zoom})`, transformOrigin: 'top center' }}
-                    className="max-h-80 rounded-lg shadow transition-transform"
+                    className="max-h-80 rounded border border-[var(--border)] transition-transform"
                   />
                 </div>
               </div>
 
               {/* Campos extraídos + Corrección manual OCR (RF-208) */}
-              <div className="rounded-xl border border-slate-200 bg-white p-4">
+              <div className="rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] p-4">
                 <div className="mb-3 flex items-center justify-between">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                  <h3 className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[var(--ink-muted)]">
                     Datos Extraídos (OCR)
                   </h3>
                   {receipt.status !== 'VERIFICADO' && receipt.status !== 'RECHAZADO' && (
                     <button
                       onClick={() => setEditingOcr((v) => !v)}
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-blue-700 hover:text-blue-900"
+                      className="inline-flex items-center gap-1 text-xs font-medium text-[var(--accent)] hover:underline"
                     >
-                      <Edit3 className="h-3.5 w-3.5" />
+                      <Edit3 className="h-3 w-3" />
                       {editingOcr ? 'Cancelar' : 'Corregir OCR'}
                     </button>
                   )}
@@ -249,11 +263,11 @@ export function ReceiptReviewDrawer({
                   <form onSubmit={submitOcrCorrection} className="space-y-3">
                     <div className="grid grid-cols-3 gap-2">
                       <div>
-                        <label className="text-[11px] font-medium text-slate-600">Entidad</label>
+                        <label className="text-[11px] text-[var(--ink-muted)]">Entidad</label>
                         <select
                           value={editEntity}
                           onChange={(e) => setEditEntity(e.target.value as EntityCode)}
-                          className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs"
+                          className="vp-input mt-1 w-full rounded-md px-2 py-1.5 text-xs"
                         >
                           <option value="YAPE">YAPE</option>
                           <option value="PLIN">PLIN</option>
@@ -263,61 +277,70 @@ export function ReceiptReviewDrawer({
                         </select>
                       </div>
                       <div>
-                        <label className="text-[11px] font-medium text-slate-600">Monto</label>
+                        <label className="text-[11px] text-[var(--ink-muted)]">Monto</label>
                         <input
                           value={editAmount}
                           onChange={(e) => setEditAmount(e.target.value)}
-                          className="tabular-nums mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs"
+                          className="vp-input tabular-nums mt-1 w-full rounded-md px-2 py-1.5 text-xs"
                         />
                       </div>
                       <div>
-                        <label className="text-[11px] font-medium text-slate-600">N° Operación</label>
+                        <label className="text-[11px] text-[var(--ink-muted)]">N° Operación</label>
                         <input
                           value={editOpCode}
                           onChange={(e) => setEditOpCode(e.target.value)}
-                          className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs"
+                          className="vp-input mt-1 w-full rounded-md px-2 py-1.5 font-mono text-xs"
                         />
                       </div>
                     </div>
                     <button
                       type="submit"
                       disabled={acting}
-                      className="w-full rounded-lg bg-blue-700 py-2 text-xs font-semibold text-white hover:bg-blue-800"
+                      className="vp-btn-primary w-full rounded-md py-2 text-xs font-medium"
                     >
                       Guardar corrección y re-conciliar automáticamente
                     </button>
                   </form>
                 ) : (
-                  <dl className="grid grid-cols-2 gap-y-2.5 text-xs">
+                  <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5 text-xs">
                     <div>
-                      <dt className="text-slate-500">Entidad</dt>
-                      <dd className="mt-0.5">
+                      <dt className="text-[11px] text-[var(--ink-muted)]">Entidad</dt>
+                      <dd className="mt-1">
                         <EntityBadge entity={receipt.extractedEntity} />
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-slate-500">Monto en captura</dt>
-                      <dd className="tabular-nums mt-0.5 font-bold text-slate-900">
-                        {formatMoneyCents(receipt.extractedAmountCents, receipt.extractedCurrency ?? 'PEN')}
+                      <dt className="text-[11px] text-[var(--ink-muted)]">Monto en captura</dt>
+                      <dd className="tabular-nums mt-1 font-semibold text-[var(--ink-primary)]">
+                        {formatMoneyCents(
+                          receipt.extractedAmountCents,
+                          receipt.extractedCurrency ?? 'PEN',
+                        )}
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-slate-500">Código operación</dt>
-                      <dd className="mt-0.5 font-mono font-semibold text-slate-800">
+                      <dt className="text-[11px] text-[var(--ink-muted)]">Código operación</dt>
+                      <dd className="mt-0.5 font-mono font-medium text-[var(--ink-primary)]">
                         {receipt.extractedOpCodeNorm ?? '—'}
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-slate-500">Cód. seguridad (Yape)</dt>
-                      <dd className="mt-0.5 font-mono text-slate-800">{receipt.extractedSecurityCode ?? '—'}</dd>
+                      <dt className="text-[11px] text-[var(--ink-muted)]">Cód. seguridad (Yape)</dt>
+                      <dd className="mt-0.5 font-mono text-[var(--ink-secondary)]">
+                        {receipt.extractedSecurityCode ?? '—'}
+                      </dd>
                     </div>
                     <div>
-                      <dt className="text-slate-500">Emisor</dt>
-                      <dd className="mt-0.5 text-slate-800">{receipt.extractedSenderNorm ?? '—'}</dd>
+                      <dt className="text-[11px] text-[var(--ink-muted)]">Emisor</dt>
+                      <dd className="mt-0.5 text-[var(--ink-primary)]">
+                        {receipt.extractedSenderNorm ?? '—'}
+                      </dd>
                     </div>
                     <div>
-                      <dt className="text-slate-500">Fecha operación</dt>
-                      <dd className="mt-0.5 text-slate-800">{formatDateTimePeru(receipt.extractedOccurredAtIso)}</dd>
+                      <dt className="text-[11px] text-[var(--ink-muted)]">Fecha operación</dt>
+                      <dd className="mt-0.5 font-mono text-[11px] text-[var(--ink-secondary)]">
+                        {formatDateTimePeru(receipt.extractedOccurredAtIso)}
+                      </dd>
                     </div>
                   </dl>
                 )}
@@ -325,20 +348,23 @@ export function ReceiptReviewDrawer({
 
               {/* Traza explicable de reglas (RF-408) */}
               {detail.latestEvaluation && (
-                <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-                  <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-500">
+                <div className="rounded-lg border border-[var(--border)] bg-[var(--bg-subtle)] p-4">
+                  <h3 className="mb-2.5 text-[10px] font-semibold uppercase tracking-[0.06em] text-[var(--ink-muted)]">
                     Traza del Motor Antifraude ({detail.latestEvaluation.rulesVersion})
                   </h3>
                   <ul className="space-y-1.5 text-xs">
                     {detail.latestEvaluation.ruleTrace.map((step, idx) => (
                       <li key={idx} className="flex items-start gap-2">
                         {step.passed ? (
-                          <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                          <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
                         ) : (
-                          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-600" />
+                          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-600 dark:text-rose-400" />
                         )}
-                        <span className="text-slate-700">
-                          <strong className="font-mono text-[11px]">{step.ruleId}:</strong> {step.detail}
+                        <span className="text-[var(--ink-secondary)]">
+                          <strong className="font-mono text-[11px] text-[var(--ink-primary)]">
+                            {step.ruleId}:
+                          </strong>{' '}
+                          {step.detail}
                         </span>
                       </li>
                     ))}
@@ -348,72 +374,86 @@ export function ReceiptReviewDrawer({
             </div>
 
             {/* COLUMNA DERECHA: Fuente de Verdad (Banco / Duplicado) + Acciones HITL */}
-            <div className="flex flex-col justify-between space-y-5 bg-slate-50/50 p-6">
+            <div className="flex flex-col justify-between space-y-5 bg-[var(--bg-canvas)] p-5">
               <div className="space-y-4">
                 {/* Caso DUPLICADO: mostrar comprobante original lado a lado */}
                 {detail.duplicateOriginal && (
-                  <div className="rounded-xl border-2 border-rose-200 bg-white p-4">
-                    <div className="mb-2 flex items-center gap-2 text-xs font-bold text-rose-700">
-                      <Copy className="h-4 w-4" />
+                  <div className="rounded-lg border border-rose-300 bg-[var(--bg-surface)] p-4 dark:border-rose-500/40">
+                    <div className="mb-2 flex items-center gap-2 font-mono text-[11px] font-semibold text-rose-700 dark:text-rose-400">
+                      <Copy className="h-3.5 w-3.5" />
                       COLISIÓN CON COMPROBANTE ORIGINAL ({detail.duplicateOriginal.orderCode})
                     </div>
-                    <p className="mb-3 text-xs text-slate-600">
+                    <p className="mb-3 text-xs text-[var(--ink-secondary)]">
                       Este comprobante ya fue usado el{' '}
-                      <strong>{formatDateTimePeru(detail.duplicateOriginal.receipt.createdAtIso)}</strong>{' '}
-                      (Estado: <strong>{detail.duplicateOriginal.receipt.status}</strong>).
+                      <strong className="text-[var(--ink-primary)]">
+                        {formatDateTimePeru(detail.duplicateOriginal.receipt.createdAtIso)}
+                      </strong>{' '}
+                      (Estado:{' '}
+                      <strong className="text-[var(--ink-primary)]">
+                        {detail.duplicateOriginal.receipt.status}
+                      </strong>
+                      ).
                     </p>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={detail.duplicateOriginal.imageUrl}
                       alt="Comprobante original"
-                      className="max-h-56 rounded-lg border border-rose-200 object-contain"
+                      className="max-h-56 rounded border border-rose-200 object-contain dark:border-rose-500/30"
                     />
                   </div>
                 )}
 
                 {/* Caso VERIFICADO: mostrar movimiento bancario vinculado */}
                 {detail.matchedMovement && (
-                  <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-4">
+                  <div className="rounded-lg border border-emerald-200 bg-emerald-50/50 p-4 dark:border-emerald-500/30 dark:bg-emerald-500/10">
                     <div className="mb-2 flex items-center justify-between">
-                      <span className="text-xs font-bold uppercase tracking-wider text-emerald-800">
+                      <span className="text-[10px] font-semibold uppercase tracking-[0.06em] text-emerald-800 dark:text-emerald-300">
                         Abono Bancario Real Emparejado (1:1)
                       </span>
                       <EntityBadge entity={detail.matchedMovement.entityCode} />
                     </div>
-                    <div className="tabular-nums text-2xl font-bold text-emerald-900">
-                      {formatMoneyCents(detail.matchedMovement.amountCents, detail.matchedMovement.currency)}
+                    <div className="tabular-nums text-2xl font-semibold tracking-tight text-emerald-900 dark:text-emerald-200">
+                      {formatMoneyCents(
+                        detail.matchedMovement.amountCents,
+                        detail.matchedMovement.currency,
+                      )}
                     </div>
-                    <p className="mt-1 text-xs text-emerald-800">
-                      Op: <strong className="font-mono">{detail.matchedMovement.operationCodeNorm ?? 'N/A'}</strong> ·
-                      Emisor: <strong>{detail.matchedMovement.senderNameRaw ?? '—'}</strong> ·{' '}
+                    <p className="mt-1.5 text-xs text-emerald-900/80 dark:text-emerald-200/80">
+                      Op:{' '}
+                      <strong className="font-mono">
+                        {detail.matchedMovement.operationCodeNorm ?? 'N/A'}
+                      </strong>{' '}
+                      · Emisor: <strong>{detail.matchedMovement.senderNameRaw ?? '—'}</strong> ·{' '}
                       {formatDateTimePeru(detail.matchedMovement.occurredAtIso)}
                     </p>
-                    <p className="mt-1 text-[11px] text-emerald-700">
-                      Método: <strong>{receipt.verificationMethod}</strong>
+                    <p className="mt-1 font-mono text-[10px] text-emerald-700 dark:text-emerald-400">
+                      Método: {receipt.verificationMethod}
                     </p>
                   </div>
                 )}
 
                 {/* Movimientos disponibles candidatos para vincular manualmente */}
                 {receipt.status !== 'VERIFICADO' && receipt.status !== 'RECHAZADO' && (
-                  <div className="rounded-xl border border-slate-200 bg-white p-4">
-                    <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-500">
-                      Abonos Bancarios Disponibles para Vincular ({detail.availableCandidateMovements.length})
+                  <div className="rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] p-4">
+                    <h3 className="mb-2.5 text-[10px] font-semibold uppercase tracking-[0.06em] text-[var(--ink-muted)]">
+                      Abonos Bancarios Disponibles para Vincular (
+                      {detail.availableCandidateMovements.length})
                     </h3>
                     {detail.availableCandidateMovements.length === 0 ? (
-                      <p className="rounded-lg bg-slate-50 p-3 text-xs text-slate-500">
-                        Aún no hay abonos reales disponibles en el banco. Cuando llegue el correo bancario o
-                        subas un extracto CSV/XLSX, los pagos pendientes se conciliarán automáticamente.
+                      <p className="rounded-md bg-[var(--bg-subtle)] p-3 text-xs text-[var(--ink-secondary)]">
+                        Aún no hay abonos reales disponibles en el banco. Cuando llegue el correo
+                        bancario o subas un extracto CSV/XLSX, los pagos pendientes se conciliarán
+                        automáticamente.
                       </p>
                     ) : (
                       <div className="max-h-60 space-y-2 overflow-y-auto">
                         {detail.availableCandidateMovements.map((m) => (
                           <label
                             key={m.id}
-                            className={`flex cursor-pointer items-center justify-between rounded-lg border p-3 text-xs transition ${
+                            className={`flex cursor-pointer items-center justify-between rounded-md border p-3 text-xs transition ${
                               selectedMovementId === m.id
-                                ? 'border-blue-600 bg-blue-50/60'
-                                : 'border-slate-200 hover:bg-slate-50'
+                                ? 'border-[var(--accent)] bg-[var(--accent-soft)]'
+                                : 'border-[var(--border)] hover:bg-[var(--bg-hover)]'
                             }`}
                           >
                             <div className="flex items-center gap-2.5">
@@ -422,21 +462,22 @@ export function ReceiptReviewDrawer({
                                 name="candidateMovement"
                                 checked={selectedMovementId === m.id}
                                 onChange={() => setSelectedMovementId(m.id)}
-                                className="text-blue-600"
+                                className="accent-[var(--accent)]"
                               />
                               <div>
                                 <div className="flex items-center gap-1.5">
                                   <EntityBadge entity={m.entityCode} />
-                                  <span className="font-mono font-semibold text-slate-800">
+                                  <span className="font-mono font-semibold text-[var(--ink-primary)]">
                                     {m.operationCodeNorm ?? 'Sin código'}
                                   </span>
                                 </div>
-                                <div className="mt-0.5 text-slate-500">
-                                  {m.senderNameRaw ?? 'Emisor N/D'} · {formatDateTimePeru(m.occurredAtIso)}
+                                <div className="mt-0.5 text-[11px] text-[var(--ink-muted)]">
+                                  {m.senderNameRaw ?? 'Emisor N/D'} ·{' '}
+                                  {formatDateTimePeru(m.occurredAtIso)}
                                 </div>
                               </div>
                             </div>
-                            <span className="tabular-nums font-bold text-slate-900">
+                            <span className="tabular-nums font-semibold text-[var(--ink-primary)]">
                               {formatMoneyCents(m.amountCents, m.currency)}
                             </span>
                           </label>
@@ -448,8 +489,8 @@ export function ReceiptReviewDrawer({
               </div>
 
               {/* Barra de Acciones Human-in-the-Loop (RF-504 / RN-12) */}
-              <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+              <div className="space-y-3 rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] p-4">
+                <h3 className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[var(--ink-muted)]">
                   Resolución Auditada (HITL)
                 </h3>
 
@@ -458,7 +499,7 @@ export function ReceiptReviewDrawer({
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
                   placeholder="Nota de auditoría (obligatoria para Override o Desvinculación)..."
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:border-blue-600 focus:outline-none"
+                  className="vp-input w-full rounded-md px-3 py-2 text-xs"
                 />
 
                 {receipt.status === 'VERIFICADO' ? (
@@ -472,19 +513,18 @@ export function ReceiptReviewDrawer({
                           note: note.trim(),
                         })
                       }
-                      className="flex w-full items-center justify-center gap-2 rounded-lg border border-rose-300 bg-rose-50 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100 disabled:opacity-50"
+                      className="flex w-full items-center justify-center gap-2 rounded-md border border-rose-300 bg-rose-50 py-2 text-xs font-medium text-rose-700 hover:bg-rose-100 disabled:opacity-45 dark:border-rose-500/35 dark:bg-rose-500/10 dark:text-rose-300"
                     >
-                      <Unlink className="h-4 w-4" />
+                      <Unlink className="h-3.5 w-3.5" />
                       Desvincular pago y liberar abono bancario (Solo Admin)
                     </button>
                   ) : (
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-[var(--ink-muted)]">
                       Este pago ya está verificado. Solo un ADMIN puede desvincularlo.
                     </p>
                   )
                 ) : receipt.status !== 'RECHAZADO' ? (
                   <div className="space-y-2.5">
-                    {/* Aprobar vinculando movimiento */}
                     {receipt.status !== 'DUPLICADO' && selectedMovementId && (
                       <button
                         disabled={acting}
@@ -496,14 +536,13 @@ export function ReceiptReviewDrawer({
                             note: note.trim() || undefined,
                           })
                         }
-                        className="flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-600 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-50"
+                        className="flex w-full items-center justify-center gap-2 rounded-md bg-emerald-700 py-2 text-xs font-medium text-white hover:bg-emerald-800 disabled:opacity-45 dark:bg-emerald-600 dark:hover:bg-emerald-500"
                       >
-                        <CheckCircle2 className="h-4 w-4" />
+                        <CheckCircle2 className="h-3.5 w-3.5" />
                         Aprobar y vincular al abono seleccionado
                       </button>
                     )}
 
-                    {/* Override manual solo ADMIN */}
                     {userRole === 'ADMIN' && (
                       <button
                         disabled={acting || note.trim().length < 3}
@@ -518,18 +557,17 @@ export function ReceiptReviewDrawer({
                             note: note.trim(),
                           })
                         }
-                        className="flex w-full items-center justify-center gap-2 rounded-lg border border-amber-300 bg-amber-50 py-2 text-xs font-semibold text-amber-900 hover:bg-amber-100 disabled:opacity-50"
+                        className="flex w-full items-center justify-center gap-2 rounded-md border border-amber-300 bg-amber-50/70 py-2 text-xs font-medium text-amber-900 hover:bg-amber-100 disabled:opacity-45 dark:border-amber-500/35 dark:bg-amber-500/10 dark:text-amber-300"
                       >
                         Override Manual Admin (escribe motivo arriba)
                       </button>
                     )}
 
-                    {/* Rechazar con motivo obligatorio */}
                     <div className="flex gap-2 pt-1">
                       <select
                         value={rejectReason}
                         onChange={(e) => setRejectReason(e.target.value)}
-                        className="flex-1 rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs"
+                        className="vp-input flex-1 rounded-md px-2.5 py-2 text-xs"
                       >
                         {REJECT_REASONS.map((r) => (
                           <option key={r.value} value={r.value}>
@@ -546,15 +584,15 @@ export function ReceiptReviewDrawer({
                             note: note.trim() || undefined,
                           })
                         }
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
+                        className="inline-flex items-center gap-1.5 rounded-md bg-rose-700 px-3.5 py-2 text-xs font-medium text-white hover:bg-rose-800 disabled:opacity-45 dark:bg-rose-600 dark:hover:bg-rose-500"
                       >
-                        <XCircle className="h-4 w-4" />
+                        <XCircle className="h-3.5 w-3.5" />
                         Rechazar
                       </button>
                     </div>
                   </div>
                 ) : (
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-[var(--ink-muted)]">
                     Comprobante rechazado ({receipt.resolutionReason}).
                   </p>
                 )}

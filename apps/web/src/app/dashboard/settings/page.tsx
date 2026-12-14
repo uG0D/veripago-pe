@@ -1,20 +1,11 @@
 'use client';
 
 import { useEffect, useState, useCallback } from 'react';
-import {
-  Mail,
-  Copy,
-  Check,
-  Landmark,
-  Sliders,
-  Users,
-  KeyRound,
-  History,
-  Trash2,
-} from 'lucide-react';
+import { Copy, Check, Trash2, X, Sun, Moon, Monitor } from 'lucide-react';
 import { apiFetch, ApiError, formatDateTimePeru, type EntityCode } from '@/lib/api';
 import { AppShell, type ShellContextValue } from '@/components/AppShell';
 import { EntityBadge } from '@/components/StatusBadges';
+import { useTheme, type ThemeMode } from '@/components/ThemeProvider';
 
 interface ReceivingAccount {
   id: string;
@@ -65,8 +56,15 @@ interface AuditLogItem {
   createdAtIso: string;
 }
 
+const THEME_OPTIONS: Array<{ value: ThemeMode; label: string; icon: typeof Sun }> = [
+  { value: 'light', label: 'Claro', icon: Sun },
+  { value: 'dark', label: 'Oscuro', icon: Moon },
+  { value: 'system', label: 'Sistema', icon: Monitor },
+];
+
 function SettingsContent({ ctx }: { ctx: ShellContextValue }) {
   const isAdmin = ctx.user.role === 'ADMIN';
+  const { mode, setMode } = useTheme();
   const [copied, setCopied] = useState(false);
   const [msg, setMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
@@ -75,7 +73,11 @@ function SettingsContent({ ctx }: { ctx: ShellContextValue }) {
   const [users, setUsers] = useState<TeamUser[]>([]);
   const [webhookKeys, setWebhookKeys] = useState<WebhookKeyItem[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLogItem[]>([]);
-  const [newSecretOnce, setNewSecretOnce] = useState<{ prefix: string; secret: string; url: string } | null>(null);
+  const [newSecretOnce, setNewSecretOnce] = useState<{
+    prefix: string;
+    secret: string;
+    url: string;
+  } | null>(null);
 
   // Forms
   const [accEntity, setAccEntity] = useState<EntityCode>('YAPE');
@@ -117,7 +119,10 @@ function SettingsContent({ ctx }: { ctx: ShellContextValue }) {
         setAuditLogs(logs.logs);
       }
     } catch (err) {
-      setMsg({ type: 'err', text: err instanceof ApiError ? err.message : 'Error cargando configuración.' });
+      setMsg({
+        type: 'err',
+        text: err instanceof ApiError ? err.message : 'Error cargando configuración.',
+      });
     }
   }, [isAdmin]);
 
@@ -139,7 +144,8 @@ function SettingsContent({ ctx }: { ctx: ShellContextValue }) {
         method: 'POST',
         body: JSON.stringify({
           entityCode: accEntity,
-          accountType: accEntity === 'YAPE' || accEntity === 'PLIN' ? 'BILLETERA' : 'CUENTA_BANCARIA',
+          accountType:
+            accEntity === 'YAPE' || accEntity === 'PLIN' ? 'BILLETERA' : 'CUENTA_BANCARIA',
           holderName: accHolder,
           accountMask: accMask || null,
           currency: ctx.tenant.baseCurrency,
@@ -216,68 +222,106 @@ function SettingsContent({ ctx }: { ctx: ShellContextValue }) {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-xl font-bold tracking-tight text-slate-900">
-          Configuración del Comercio, Seguridad y Auditoría
-        </h1>
-        <p className="text-sm text-slate-500">
-          Casilla de reenvío bancario, cuentas receptoras Perú, reglas antifraude y bitácora inmutable.
-        </p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="text-lg font-semibold tracking-[-0.02em] text-[var(--ink-primary)]">
+            Configuración del Comercio, Seguridad y Auditoría
+          </h1>
+          <p className="mt-0.5 text-xs text-[var(--ink-secondary)]">
+            Casilla de reenvío bancario, cuentas receptoras Perú, reglas antifraude y bitácora inmutable.
+          </p>
+        </div>
+
+        {/* Selector de apariencia Light / Dark / System */}
+        <div className="inline-flex items-center rounded-md border border-[var(--border)] bg-[var(--bg-surface)] p-0.5">
+          {THEME_OPTIONS.map((opt) => {
+            const Icon = opt.icon;
+            const active = mode === opt.value;
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                onClick={() => setMode(opt.value)}
+                className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-xs font-medium transition ${
+                  active
+                    ? 'bg-[var(--btn-primary-bg)] text-[var(--btn-primary-ink)]'
+                    : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
+                }`}
+              >
+                <Icon className="h-3 w-3" />
+                {opt.label}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {msg && (
         <div
-          className={`flex items-center justify-between rounded-xl border px-4 py-3 text-xs font-medium ${
+          className={`flex items-center justify-between gap-3 rounded-md border px-3.5 py-2.5 text-xs ${
             msg.type === 'ok'
-              ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-              : 'border-rose-200 bg-rose-50 text-rose-800'
+              ? 'border-emerald-200 bg-emerald-50/70 text-emerald-900 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-200'
+              : 'border-rose-200 bg-rose-50/80 text-rose-900 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-200'
           }`}
         >
           <span>{msg.text}</span>
-          <button onClick={() => setMsg(null)}>✕</button>
+          <button
+            onClick={() => setMsg(null)}
+            aria-label="Cerrar aviso"
+            className="rounded p-0.5 opacity-70 hover:opacity-100"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
         </div>
       )}
 
       {/* 1. Casilla Segura de Reenvío Bancario (RF-107) */}
-      <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-        <div className="flex items-center gap-2">
-          <Mail className="h-5 w-5 text-blue-700" />
-          <h2 className="text-sm font-bold text-slate-900">
-            Casilla Dedicada para Correos Bancarios (Solo Lectura)
-          </h2>
+      <div className="rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] p-5">
+        <div className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[var(--ink-muted)]">
+          Ingesta de solo lectura
         </div>
-        <p className="mt-1 text-xs text-slate-500">
-          Configura un filtro en Gmail u Outlook para reenviar solo correos de abonos de Yape, Plin, BCP,
-          Interbank y BBVA hacia esta dirección única:
+        <h2 className="mt-1 text-sm font-semibold text-[var(--ink-primary)]">
+          Casilla Dedicada para Correos Bancarios
+        </h2>
+        <p className="mt-1 text-xs text-[var(--ink-secondary)]">
+          Configura un filtro en Gmail u Outlook para reenviar solo correos de abonos de Yape, Plin,
+          BCP, Interbank y BBVA hacia esta dirección única:
         </p>
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <code className="rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2 font-mono text-xs font-semibold text-slate-900">
+        <div className="mt-3.5 flex flex-wrap items-center gap-2">
+          <code className="rounded-md border border-[var(--border-strong)] bg-[var(--bg-subtle)] px-3 py-1.5 font-mono text-xs font-medium text-[var(--ink-primary)]">
             {inboundStatus?.inboundEmailAddress ?? ctx.tenant.inboundEmailAddress}
           </code>
           <button
             onClick={copyInboundAddress}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            className="vp-btn-secondary inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium"
           >
-            {copied ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
+            {copied ? (
+              <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+            ) : (
+              <Copy className="h-3.5 w-3.5 text-[var(--ink-muted)]" />
+            )}
             {copied ? 'Copiado' : 'Copiar correo'}
           </button>
         </div>
 
         {inboundStatus?.forwardingVerification && (
-          <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-xs text-emerald-900">
-            <strong>Confirmación de reenvío detectada ({inboundStatus.forwardingVerification.provider}):</strong>{' '}
+          <div className="mt-4 rounded-md border border-emerald-200 bg-emerald-50/70 p-3 text-xs text-emerald-900 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-200">
+            <strong>
+              Confirmación de reenvío detectada ({inboundStatus.forwardingVerification.provider}):
+            </strong>{' '}
             Código{' '}
-            <code className="rounded bg-white px-1.5 py-0.5 font-mono font-bold">
+            <code className="rounded border border-[var(--border)] bg-[var(--bg-surface)] px-1.5 py-0.5 font-mono font-semibold text-[var(--ink-primary)]">
               {inboundStatus.forwardingVerification.confirmationCode ?? 'N/A'}
             </code>
             {inboundStatus.forwardingVerification.confirmationUrl && (
               <>
-                {' '}·{' '}
+                {' '}
+                ·{' '}
                 <a
                   href={inboundStatus.forwardingVerification.confirmationUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="font-semibold underline"
+                  className="font-medium underline"
                 >
                   Abrir enlace de confirmación
                 </a>
@@ -288,32 +332,47 @@ function SettingsContent({ ctx }: { ctx: ShellContextValue }) {
       </div>
 
       {/* 2. Cuentas Receptoras (RF-105) + 3. Reglas Antifraude (RF-106) */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-          <div className="mb-3 flex items-center gap-2">
-            <Landmark className="h-5 w-5 text-blue-700" />
-            <h2 className="text-sm font-bold text-slate-900">Cuentas y Billeteras Receptoras</h2>
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+        <div className="rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] p-5">
+          <div className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[var(--ink-muted)]">
+            Validación de destino (RN-06)
           </div>
+          <h2 className="mt-1 mb-4 text-sm font-semibold text-[var(--ink-primary)]">
+            Cuentas y Billeteras Receptoras
+          </h2>
 
-          <div className="mb-4 space-y-2">
+          <div className="mb-4 divide-y divide-[var(--border)] rounded-md border border-[var(--border)]">
             {accounts.length === 0 ? (
-              <p className="text-xs text-slate-400">Registra las cuentas donde recibes tus cobros para activar RN-06.</p>
+              <p className="p-3.5 text-xs text-[var(--ink-muted)]">
+                Registra las cuentas donde recibes tus cobros para activar RN-06.
+              </p>
             ) : (
               accounts.map((a) => (
                 <div
                   key={a.id}
-                  className="flex items-center justify-between rounded-lg border border-slate-200 px-3 py-2 text-xs"
+                  className="flex items-center justify-between px-3.5 py-2.5 text-xs"
                 >
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2.5">
                     <EntityBadge entity={a.entityCode} />
                     <div>
-                      <div className="font-semibold text-slate-900">{a.holderName}</div>
-                      <div className="text-[11px] text-slate-400">
+                      <div className="font-medium text-[var(--ink-primary)]">{a.holderName}</div>
+                      <div className="font-mono text-[10px] text-[var(--ink-muted)]">
                         {a.accountType} {a.accountMask ? `· ****${a.accountMask}` : ''} · {a.currency}
                       </div>
                     </div>
                   </div>
-                  <span className={`text-[11px] font-semibold ${a.isActive ? 'text-emerald-700' : 'text-slate-400'}`}>
+                  <span
+                    className={`inline-flex items-center gap-1.5 text-[11px] font-medium ${
+                      a.isActive
+                        ? 'text-emerald-700 dark:text-emerald-400'
+                        : 'text-[var(--ink-muted)]'
+                    }`}
+                  >
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full ${
+                        a.isActive ? 'bg-emerald-500' : 'bg-[var(--border-strong)]'
+                      }`}
+                    />
                     {a.isActive ? 'Activa' : 'Inactiva'}
                   </span>
                 </div>
@@ -322,11 +381,14 @@ function SettingsContent({ ctx }: { ctx: ShellContextValue }) {
           </div>
 
           {isAdmin && (
-            <form onSubmit={handleAddAccount} className="grid grid-cols-3 gap-2 border-t border-slate-100 pt-3">
+            <form
+              onSubmit={handleAddAccount}
+              className="grid grid-cols-3 gap-2 border-t border-[var(--border)] pt-3.5"
+            >
               <select
                 value={accEntity}
                 onChange={(e) => setAccEntity(e.target.value as EntityCode)}
-                className="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs"
+                className="vp-input rounded-md px-2 py-1.5 text-xs"
               >
                 <option value="YAPE">Yape</option>
                 <option value="PLIN">Plin</option>
@@ -340,17 +402,17 @@ function SettingsContent({ ctx }: { ctx: ShellContextValue }) {
                 value={accHolder}
                 onChange={(e) => setAccHolder(e.target.value)}
                 placeholder="Titular exacto"
-                className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs"
+                className="vp-input rounded-md px-2.5 py-1.5 text-xs"
               />
               <input
                 value={accMask}
                 onChange={(e) => setAccMask(e.target.value)}
                 placeholder="Últ. 4 dígitos"
-                className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs"
+                className="vp-input rounded-md px-2.5 py-1.5 font-mono text-xs"
               />
               <button
                 type="submit"
-                className="col-span-3 rounded-lg bg-slate-900 py-2 text-xs font-semibold text-white hover:bg-slate-800"
+                className="vp-btn-primary col-span-3 rounded-md py-2 text-xs font-medium"
               >
                 Agregar Cuenta Receptora
               </button>
@@ -359,22 +421,28 @@ function SettingsContent({ ctx }: { ctx: ShellContextValue }) {
         </div>
 
         {/* Reglas Antifraude & Política de Despacho */}
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-          <div className="mb-3 flex items-center gap-2">
-            <Sliders className="h-5 w-5 text-blue-700" />
-            <h2 className="text-sm font-bold text-slate-900">Política de Despacho y Reglas Antifraude</h2>
+        <div className="rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] p-5">
+          <div className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[var(--ink-muted)]">
+            Gobierno operativo (ADR-06)
           </div>
+          <h2 className="mt-1 mb-4 text-sm font-semibold text-[var(--ink-primary)]">
+            Política de Despacho y Reglas Antifraude
+          </h2>
 
           <form onSubmit={handleSavePolicy} className="space-y-4 text-xs">
             <div>
-              <label className="mb-1 block font-semibold text-slate-700">Política de Despacho (ADR-06)</label>
+              <label className="mb-1.5 block font-medium text-[var(--ink-secondary)]">
+                Política de Despacho (ADR-06)
+              </label>
               <select
                 disabled={!isAdmin}
                 value={dispatchPolicy}
                 onChange={(e) => setDispatchPolicy(e.target.value as 'STRICT' | 'FLEXIBLE_AUDITED')}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs disabled:bg-slate-50"
+                className="vp-input w-full rounded-md px-3 py-2 text-xs"
               >
-                <option value="STRICT">Estricto (Recomendado): exige pedido PAGADO 100% verificado</option>
+                <option value="STRICT">
+                  Estricto (Recomendado): exige pedido PAGADO 100% verificado
+                </option>
                 <option value="FLEXIBLE_AUDITED">
                   Flexible Auditado: permite despachar pendientes con motivo obligatorio (bloquea siempre alertas)
                 </option>
@@ -382,7 +450,7 @@ function SettingsContent({ ctx }: { ctx: ShellContextValue }) {
             </div>
 
             <div>
-              <label className="mb-1 block font-semibold text-slate-700">
+              <label className="mb-1.5 block font-medium text-[var(--ink-secondary)]">
                 Ventana máxima de espera diferida (horas)
               </label>
               <input
@@ -392,16 +460,17 @@ function SettingsContent({ ctx }: { ctx: ShellContextValue }) {
                 disabled={!isAdmin}
                 value={pendingHours}
                 onChange={(e) => setPendingHours(Number(e.target.value))}
-                className="w-28 rounded-lg border border-slate-300 px-3 py-1.5 text-xs disabled:bg-slate-50"
+                className="vp-input tabular-nums w-28 rounded-md px-3 py-1.5 text-xs"
               />
             </div>
 
-            <label className="flex items-center gap-2 text-slate-700">
+            <label className="flex items-center gap-2 text-[var(--ink-secondary)]">
               <input
                 type="checkbox"
                 disabled={!isAdmin}
                 checked={opApprove}
                 onChange={(e) => setOpApprove(e.target.checked)}
+                className="accent-[var(--accent)]"
               />
               Permitir que el rol OPERADOR vincule manualmente abonos sin alertas críticas
             </label>
@@ -409,7 +478,7 @@ function SettingsContent({ ctx }: { ctx: ShellContextValue }) {
             {isAdmin && (
               <button
                 type="submit"
-                className="rounded-lg bg-blue-700 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-800"
+                className="vp-btn-primary rounded-md px-4 py-2 text-xs font-medium"
               >
                 Guardar Configuración
               </button>
@@ -420,35 +489,37 @@ function SettingsContent({ ctx }: { ctx: ShellContextValue }) {
 
       {/* 4. Equipo RBAC + 5. Llaves Webhook HMAC (Solo Admin) */}
       {isAdmin && (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-            <div className="mb-3 flex items-center gap-2">
-              <Users className="h-5 w-5 text-blue-700" />
-              <h2 className="text-sm font-bold text-slate-900">Equipo y Roles (RBAC)</h2>
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+          <div className="rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] p-5">
+            <div className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[var(--ink-muted)]">
+              Control de acceso
             </div>
-            <div className="mb-4 space-y-2 text-xs">
+            <h2 className="mt-1 mb-4 text-sm font-semibold text-[var(--ink-primary)]">
+              Equipo y Roles (RBAC)
+            </h2>
+            <div className="mb-4 divide-y divide-[var(--border)] rounded-md border border-[var(--border)] text-xs">
               {users.map((u) => (
-                <div
-                  key={u.id}
-                  className="flex items-center justify-between rounded-lg border border-slate-200 px-3 py-2"
-                >
+                <div key={u.id} className="flex items-center justify-between px-3.5 py-2.5">
                   <div>
-                    <div className="font-semibold text-slate-900">{u.fullName}</div>
-                    <div className="text-[11px] text-slate-500">{u.email}</div>
+                    <div className="font-medium text-[var(--ink-primary)]">{u.fullName}</div>
+                    <div className="font-mono text-[11px] text-[var(--ink-muted)]">{u.email}</div>
                   </div>
-                  <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-[11px] font-semibold text-blue-700">
+                  <span className="rounded border border-[var(--border)] bg-[var(--bg-subtle)] px-2 py-0.5 font-mono text-[10px] font-medium text-[var(--ink-secondary)]">
                     {u.role}
                   </span>
                 </div>
               ))}
             </div>
-            <form onSubmit={handleCreateUser} className="grid grid-cols-2 gap-2 border-t border-slate-100 pt-3">
+            <form
+              onSubmit={handleCreateUser}
+              className="grid grid-cols-2 gap-2 border-t border-[var(--border)] pt-3.5"
+            >
               <input
                 required
                 value={newUserName}
                 onChange={(e) => setNewUserName(e.target.value)}
                 placeholder="Nombre operador"
-                className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs"
+                className="vp-input rounded-md px-2.5 py-1.5 text-xs"
               />
               <input
                 required
@@ -456,7 +527,7 @@ function SettingsContent({ ctx }: { ctx: ShellContextValue }) {
                 value={newUserEmail}
                 onChange={(e) => setNewUserEmail(e.target.value)}
                 placeholder="correo@tienda.pe"
-                className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs"
+                className="vp-input rounded-md px-2.5 py-1.5 text-xs"
               />
               <input
                 required
@@ -465,43 +536,47 @@ function SettingsContent({ ctx }: { ctx: ShellContextValue }) {
                 value={newUserPass}
                 onChange={(e) => setNewUserPass(e.target.value)}
                 placeholder="Contraseña (mín. 8)"
-                className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs"
+                className="vp-input rounded-md px-2.5 py-1.5 text-xs"
               />
               <select
                 value={newUserRole}
                 onChange={(e) => setNewUserRole(e.target.value as 'OPERADOR' | 'ADMIN')}
-                className="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs"
+                className="vp-input rounded-md px-2 py-1.5 text-xs"
               >
                 <option value="OPERADOR">OPERADOR (Vendedor)</option>
                 <option value="ADMIN">ADMIN (Dueño)</option>
               </select>
               <button
                 type="submit"
-                className="col-span-2 rounded-lg bg-slate-900 py-2 text-xs font-semibold text-white hover:bg-slate-800"
+                className="vp-btn-primary col-span-2 rounded-md py-2 text-xs font-medium"
               >
                 Crear Usuario
               </button>
             </form>
           </div>
 
-          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-            <div className="mb-3 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <KeyRound className="h-5 w-5 text-blue-700" />
-                <h2 className="text-sm font-bold text-slate-900">Webhooks Firmados (Make / n8n / Bots)</h2>
+          <div className="rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] p-5">
+            <div className="mb-4 flex items-start justify-between gap-2">
+              <div>
+                <div className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[var(--ink-muted)]">
+                  Integración HMAC-SHA256
+                </div>
+                <h2 className="mt-1 text-sm font-semibold text-[var(--ink-primary)]">
+                  Webhooks Firmados (Make / n8n / Bots)
+                </h2>
               </div>
               <button
                 onClick={() => void handleCreateWebhookKey()}
-                className="rounded-lg bg-blue-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-800"
+                className="vp-btn-primary shrink-0 rounded-md px-3 py-1.5 text-xs font-medium"
               >
                 + Generar Llave HMAC
               </button>
             </div>
 
             {newSecretOnce && (
-              <div className="mb-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-950">
-                <div className="font-bold">Guarda este secreto ahora (solo se muestra una vez):</div>
-                <div className="mt-1 font-mono text-[11px] break-all">
+              <div className="mb-3 rounded-md border border-amber-300 bg-amber-50/70 p-3 text-xs text-amber-950 dark:border-amber-500/35 dark:bg-amber-500/10 dark:text-amber-200">
+                <div className="font-semibold">Guarda este secreto ahora (solo se muestra una vez):</div>
+                <div className="mt-1.5 break-all font-mono text-[11px] leading-relaxed">
                   Prefijo: {newSecretOnce.prefix}
                   <br />
                   Secreto: {newSecretOnce.secret}
@@ -511,28 +586,29 @@ function SettingsContent({ ctx }: { ctx: ShellContextValue }) {
               </div>
             )}
 
-            <div className="space-y-2 text-xs">
+            <div className="divide-y divide-[var(--border)] rounded-md border border-[var(--border)] text-xs">
               {webhookKeys.length === 0 ? (
-                <p className="text-slate-400">Sin llaves activas. Genera una para conectar WhatsApp/Make/n8n.</p>
+                <p className="p-3.5 text-[var(--ink-muted)]">
+                  Sin llaves activas. Genera una para conectar WhatsApp/Make/n8n.
+                </p>
               ) : (
                 webhookKeys.map((k) => (
-                  <div
-                    key={k.id}
-                    className="flex items-center justify-between rounded-lg border border-slate-200 px-3 py-2"
-                  >
+                  <div key={k.id} className="flex items-center justify-between px-3.5 py-2.5">
                     <div>
-                      <div className="font-mono font-semibold text-slate-800">{k.keyPrefix}</div>
-                      <div className="text-[11px] text-slate-400">
+                      <div className="font-mono font-medium text-[var(--ink-primary)]">
+                        {k.keyPrefix}
+                      </div>
+                      <div className="text-[11px] text-[var(--ink-muted)]">
                         {k.label} · {k.isActive ? 'Activa' : 'Revocada'}
                       </div>
                     </div>
                     {k.isActive && (
                       <button
                         onClick={() => void handleRevokeWebhookKey(k.id)}
-                        className="rounded p-1.5 text-rose-600 hover:bg-rose-50"
+                        className="rounded-md p-1.5 text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-500/10"
                         title="Revocar llave"
                       >
-                        <Trash2 className="h-4 w-4" />
+                        <Trash2 className="h-3.5 w-3.5" />
                       </button>
                     )}
                   </div>
@@ -545,14 +621,15 @@ function SettingsContent({ ctx }: { ctx: ShellContextValue }) {
 
       {/* 6. Bitácora Inmutable de Auditoría (Solo Admin — RF-510) */}
       {isAdmin && (
-        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
-          <div className="flex items-center gap-2 border-b border-slate-200 px-5 py-3.5">
-            <History className="h-4 w-4 text-slate-600" />
-            <h2 className="text-sm font-bold text-slate-900">Bitácora de Auditoría Inmutable (Append-Only)</h2>
+        <div className="overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--bg-surface)]">
+          <div className="border-b border-[var(--border)] px-5 py-3">
+            <h2 className="text-xs font-semibold uppercase tracking-[0.06em] text-[var(--ink-muted)]">
+              Bitácora de Auditoría Inmutable (Append-Only)
+            </h2>
           </div>
           <div className="max-h-72 overflow-y-auto">
-            <table className="min-w-full divide-y divide-slate-100 text-left text-xs">
-              <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            <table className="min-w-full divide-y divide-[var(--border)] text-left text-xs">
+              <thead className="bg-[var(--bg-subtle)] text-[10px] font-semibold uppercase tracking-[0.06em] text-[var(--ink-muted)]">
                 <tr>
                   <th className="px-4 py-2.5">Fecha</th>
                   <th className="px-4 py-2.5">Actor</th>
@@ -560,21 +637,34 @@ function SettingsContent({ ctx }: { ctx: ShellContextValue }) {
                   <th className="px-4 py-2.5">Motivo / Nota</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-[var(--border)]">
                 {auditLogs.length === 0 ? (
                   <tr>
-                    <td colSpan={4} className="px-4 py-6 text-center text-slate-400">
+                    <td colSpan={4} className="px-4 py-8 text-center text-[var(--ink-muted)]">
                       Aún no hay eventos registrados.
                     </td>
                   </tr>
                 ) : (
                   auditLogs.slice(0, 40).map((l) => (
-                    <tr key={l.id}>
-                      <td className="px-4 py-2 text-slate-500">{formatDateTimePeru(l.createdAtIso)}</td>
-                      <td className="px-4 py-2 font-semibold text-slate-700">{l.actorRole}</td>
-                      <td className="px-4 py-2 font-mono text-[11px] text-slate-800">{l.action}</td>
-                      <td className="px-4 py-2 text-slate-600">
-                        {l.reasonCode ? <span className="font-semibold">{l.reasonCode}</span> : null}{' '}
+                    <tr
+                      key={l.id}
+                      className="transition-colors hover:bg-[var(--bg-subtle)]/70"
+                    >
+                      <td className="px-4 py-2 font-mono text-[11px] text-[var(--ink-muted)]">
+                        {formatDateTimePeru(l.createdAtIso)}
+                      </td>
+                      <td className="px-4 py-2 font-mono text-[11px] font-medium text-[var(--ink-secondary)]">
+                        {l.actorRole}
+                      </td>
+                      <td className="px-4 py-2 font-mono text-[11px] font-medium text-[var(--ink-primary)]">
+                        {l.action}
+                      </td>
+                      <td className="px-4 py-2 text-[var(--ink-secondary)]">
+                        {l.reasonCode ? (
+                          <span className="font-mono text-[11px] font-medium text-[var(--ink-primary)]">
+                            {l.reasonCode}
+                          </span>
+                        ) : null}{' '}
                         {l.note ?? ''}
                       </td>
                     </tr>

@@ -1,22 +1,130 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
-  --bg-canvas: #f8fafc;
+  --bg-canvas: #faf9f7;
+  --bg-rail: #f4f3ef;
   --bg-surface: #ffffff;
-  --border-subtle: #e2e8f0;
-  --text-primary: #0f172a;
-  --text-secondary: #475569;
-  --brand-primary: #1d4ed8;
+  --bg-subtle: #f6f5f1;
+  --bg-hover: #f0eee9;
+  --border: #e6e4de;
+  --border-strong: #d3d0c7;
+  --ink-primary: #141413;
+  --ink-secondary: #57544d;
+  --ink-muted: #8a867d;
+  --accent: #0f766e;
+  --accent-soft: #f0fdfa;
+  --btn-primary-bg: #18181b;
+  --btn-primary-hover: #27272a;
+  --btn-primary-ink: #ffffff;
+  color-scheme: light;
 }
 
+.dark {
+  --bg-canvas: #0c0d0e;
+  --bg-rail: #101113;
+  --bg-surface: #141619;
+  --bg-subtle: #1a1c20;
+  --bg-hover: #202328;
+  --border: #262930;
+  --border-strong: #363a44;
+  --ink-primary: #f2f1ed;
+  --ink-secondary: #a4a29b;
+  --ink-muted: #6f6e68;
+  --accent: #2dd4bf;
+  --accent-soft: rgba(45, 212, 191, 0.08);
+  --btn-primary-bg: #f2f1ed;
+  --btn-primary-hover: #e2e0d8;
+  --btn-primary-ink: #111214;
+  color-scheme: dark;
+}
+
+html,
 body {
   background-color: var(--bg-canvas);
-  color: var(--text-primary);
-  font-family: "Inter", "Segoe UI", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+  color: var(--ink-primary);
+  font-family:
+    "Inter",
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    ui-sans-serif,
+    system-ui,
+    sans-serif;
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+/* Entradas limpias consistentes para ambos temas */
+.vp-input {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  color: var(--ink-primary);
+  transition:
+    border-color 140ms ease,
+    box-shadow 140ms ease,
+    background-color 140ms ease;
+}
+
+.vp-input::placeholder {
+  color: var(--ink-muted);
+}
+
+.vp-input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.vp-input:disabled {
+  background-color: var(--bg-subtle);
+  color: var(--ink-muted);
+  cursor: not-allowed;
+}
+
+/* Botón primario arquitectónico (grafito en claro, marfil en oscuro) */
+.vp-btn-primary {
+  background-color: var(--btn-primary-bg);
+  color: var(--btn-primary-ink);
+  transition:
+    background-color 140ms ease,
+    opacity 140ms ease;
+}
+
+.vp-btn-primary:hover:not(:disabled) {
+  background-color: var(--btn-primary-hover);
+}
+
+.vp-btn-secondary {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  color: var(--ink-primary);
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease;
+}
+
+.vp-btn-secondary:hover:not(:disabled) {
+  background-color: var(--bg-hover);
+}
+
+/* Scrollbar discreta */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 9999px;
 }
