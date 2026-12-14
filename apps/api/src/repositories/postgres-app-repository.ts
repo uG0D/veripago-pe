@@ -35,6 +35,7 @@ import {
   notifications,
   orders,
   paymentReceipts,
+  pilotLeads,
   PostgresReconciliationStore,
   receivingAccounts,
   reconciliationEvaluations,
@@ -52,6 +53,7 @@ import type {
   CreateMovementPersistenceInput,
   CreateReceiptPersistenceInput,
   InboundEmailStatusInfo,
+  PilotLeadRecord,
   SessionRecord,
   TenantRecord,
   UserRecord,
@@ -1313,6 +1315,52 @@ export class PostgresAppRepository implements AppRepository {
         note: entry.note,
         correlationId: entry.correlationId,
       });
+    });
+  }
+
+  public async createPilotLead(input: {
+    businessName: string;
+    contactName: string;
+    contactChannel: 'WHATSAPP' | 'INSTAGRAM' | 'EMAIL';
+    contactHandle: string;
+    dailyOrdersBand: '1_10' | '11_30' | '31_100' | '100_PLUS';
+    paymentMethods: string[];
+    painNote: string | null;
+    sourceUtm: string | null;
+  }): Promise<PilotLeadRecord> {
+    return withAuthLookupTx(this.db, async (tx) => {
+      const [inserted] = await tx
+        .insert(pilotLeads)
+        .values({
+          businessName: input.businessName,
+          contactName: input.contactName,
+          contactChannel: input.contactChannel,
+          contactHandle: input.contactHandle,
+          dailyOrdersBand: input.dailyOrdersBand,
+          paymentMethods: input.paymentMethods,
+          painNote: input.painNote,
+          sourceUtm: input.sourceUtm,
+          status: 'NEW',
+        })
+        .returning();
+
+      if (!inserted) {
+        throw new Error('Failed to persist pilot lead');
+      }
+
+      return {
+        id: inserted.id,
+        businessName: inserted.businessName,
+        contactName: inserted.contactName,
+        contactChannel: inserted.contactChannel as PilotLeadRecord['contactChannel'],
+        contactHandle: inserted.contactHandle,
+        dailyOrdersBand: inserted.dailyOrdersBand as PilotLeadRecord['dailyOrdersBand'],
+        paymentMethods: inserted.paymentMethods,
+        painNote: inserted.painNote,
+        sourceUtm: inserted.sourceUtm,
+        status: inserted.status as PilotLeadRecord['status'],
+        createdAtIso: inserted.createdAt.toISOString(),
+      };
     });
   }
 }

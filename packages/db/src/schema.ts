@@ -293,3 +293,20 @@ export const auditLogs = pgTable('audit_logs', {
   correlationId: text('correlation_id').notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });
+
+export const pilotLeads = pgTable('pilot_leads', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  businessName: text('business_name').notNull(),
+  contactName: text('contact_name').notNull(),
+  contactChannel: text('contact_channel').notNull(),
+  contactHandle: text('contact_handle').notNull(),
+  dailyOrdersBand: text('daily_orders_band').notNull(),
+  paymentMethods: text('payment_methods')
+    .array()
+    .notNull()
+    .default(sql`ARRAY[]::text[]`),
+  painNote: text('pain_note'),
+  sourceUtm: text('source_utm'),
+  status: text('status').notNull().default('NEW'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+});

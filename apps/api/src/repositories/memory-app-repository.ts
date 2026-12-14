@@ -21,6 +21,7 @@ import type {
   CreateMovementPersistenceInput,
   CreateReceiptPersistenceInput,
   InboundEmailStatusInfo,
+  PilotLeadRecord,
   SessionRecord,
   TenantRecord,
   UserRecord,
@@ -40,6 +41,7 @@ export class MemoryAppRepository implements AppRepository {
   private readonly webhookKeys = new Map<string, WebhookKeyRecord>();
   private readonly receiptStorageMeta = new Map<string, { storageKey: string; mimeType: string }>();
   private readonly orderCounters = new Map<string, number>();
+  private readonly pilotLeads: PilotLeadRecord[] = [];
   private readonly inboundEmails = new Map<
     string,
     {
@@ -719,5 +721,32 @@ export class MemoryAppRepository implements AppRepository {
         createdAtIso: new Date().toISOString(),
       });
     });
+  }
+
+  public async createPilotLead(input: {
+    businessName: string;
+    contactName: string;
+    contactChannel: 'WHATSAPP' | 'INSTAGRAM' | 'EMAIL';
+    contactHandle: string;
+    dailyOrdersBand: '1_10' | '11_30' | '31_100' | '100_PLUS';
+    paymentMethods: string[];
+    painNote: string | null;
+    sourceUtm: string | null;
+  }): Promise<PilotLeadRecord> {
+    const record: PilotLeadRecord = {
+      id: randomUUID(),
+      businessName: input.businessName,
+      contactName: input.contactName,
+      contactChannel: input.contactChannel,
+      contactHandle: input.contactHandle,
+      dailyOrdersBand: input.dailyOrdersBand,
+      paymentMethods: [...input.paymentMethods],
+      painNote: input.painNote,
+      sourceUtm: input.sourceUtm,
+      status: 'NEW',
+      createdAtIso: new Date().toISOString(),
+    };
+    this.pilotLeads.push(record);
+    return structuredClone(record);
   }
 }

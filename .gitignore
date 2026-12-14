@@ -24,3 +24,6 @@ playwright-report/
 test-results/
 .data/
 backups/
+
+# Private Go-To-Market / CRM Prospect Lists (local only)
+docs/gtm/

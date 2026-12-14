@@ -117,6 +117,20 @@ export interface CreateMovementPersistenceInput {
   rawMetadata?: Record<string, unknown>;
 }
 
+export interface PilotLeadRecord {
+  id: string;
+  businessName: string;
+  contactName: string;
+  contactChannel: 'WHATSAPP' | 'INSTAGRAM' | 'EMAIL';
+  contactHandle: string;
+  dailyOrdersBand: '1_10' | '11_30' | '31_100' | '100_PLUS';
+  paymentMethods: string[];
+  painNote: string | null;
+  sourceUtm: string | null;
+  status: 'NEW' | 'CONTACTED' | 'PILOT_ACTIVE' | 'CONVERTED' | 'ARCHIVED';
+  createdAtIso: string;
+}
+
 export interface AppRepository {
   readonly reconciliationStore: ReconciliationStore;
 
@@ -309,4 +323,16 @@ export interface AppRepository {
   markNotificationRead(tenantId: string, notificationId: string): Promise<boolean>;
   listAuditLogs(tenantId: string, limit?: number): Promise<AuditLogEntry[]>;
   appendAuditLog(entry: Omit<AuditLogEntry, 'id' | 'createdAtIso'>): Promise<void>;
+
+  // Captación pública de leads piloto (Landing Page)
+  createPilotLead(input: {
+    businessName: string;
+    contactName: string;
+    contactChannel: 'WHATSAPP' | 'INSTAGRAM' | 'EMAIL';
+    contactHandle: string;
+    dailyOrdersBand: '1_10' | '11_30' | '31_100' | '100_PLUS';
+    paymentMethods: string[];
+    painNote: string | null;
+    sourceUtm: string | null;
+  }): Promise<PilotLeadRecord>;
 }

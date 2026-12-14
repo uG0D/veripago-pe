@@ -49,7 +49,9 @@ export default function RegisterPage() {
 
       <div className="w-full max-w-[420px] rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] p-7 sm:p-8">
         <div className="mb-6 flex items-center gap-3">
-          <BrandMark size={28} />
+          <Link href="/" aria-label="Volver al inicio de VeriPago">
+            <BrandMark size={28} />
+          </Link>
           <div>
             <h1 className="text-base font-semibold tracking-tight text-[var(--ink-primary)]">
               Registrar Comercio (Perú · PEN)

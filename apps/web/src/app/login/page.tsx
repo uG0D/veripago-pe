@@ -66,7 +66,7 @@ export default function LoginPage() {
     <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--ink-primary)] lg:grid lg:grid-cols-12">
       {/* Columna Izquierda: Muestra arquitectónica de libro de conciliación */}
       <div className="hidden flex-col justify-between border-r border-[var(--border)] bg-[var(--bg-rail)] p-10 lg:col-span-6 lg:flex xl:p-14">
-        <div className="flex items-center gap-2.5">
+        <Link href="/" className="flex items-center gap-2.5">
           <BrandMark size={26} />
           <span className="text-sm font-semibold tracking-tight text-[var(--ink-primary)]">
             VeriPago
@@ -74,7 +74,7 @@ export default function LoginPage() {
           <span className="rounded border border-[var(--border)] bg-[var(--bg-surface)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--ink-muted)]">
             PE · PEN
           </span>
-        </div>
+        </Link>
 
         <div className="my-auto space-y-8 py-10">
           <div className="max-w-md space-y-3">

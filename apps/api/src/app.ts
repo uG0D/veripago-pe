@@ -297,6 +297,66 @@ export async function buildApp(opts: BuildAppOptions): Promise<FastifyInstance> 
     });
   });
 
+  // ===========================================================================
+  // Captación Pública de Leads Piloto desde Landing Page (sin exponer datos personales)
+  // ===========================================================================
+  const PilotLeadCreateSchema = z.object({
+    businessName: z.string().trim().min(2, 'Ingresa el nombre de tu tienda o negocio.').max(140),
+    contactName: z.string().trim().min(2, 'Ingresa tu nombre.').max(120),
+    contactChannel: z.enum(['WHATSAPP', 'INSTAGRAM', 'EMAIL']),
+    contactHandle: z.string().trim().min(3, 'Ingresa un canal de contacto válido.').max(160),
+    dailyOrdersBand: z.enum(['1_10', '11_30', '31_100', '100_PLUS']),
+    paymentMethods: z
+      .array(z.enum(['YAPE', 'PLIN', 'BCP', 'INTERBANK', 'BBVA', 'SCOTIABANK']))
+      .min(1, 'Selecciona al menos una billetera o banco.')
+      .max(6),
+    painNote: z.string().trim().max(500).optional(),
+    sourceUtm: z.string().trim().max(200).optional(),
+    website: z.string().max(120).optional(), // Honeypot anti-bots
+  });
+
+  app.post(
+    '/api/v1/public/pilot-leads',
+    {
+      config: {
+        rateLimit: { max: 8, timeWindow: '15 minutes' },
+      },
+    },
+    async (req, reply) => {
+      const parsed = PilotLeadCreateSchema.safeParse(req.body);
+      if (!parsed.success) {
+        const firstMsg = parsed.error.issues[0]?.message ?? 'Datos incompletos en la solicitud.';
+        return sendError(reply, 400, 'VALIDATION_ERROR', firstMsg, req.correlationId);
+      }
+
+      const body = parsed.data;
+      if (body.website && body.website.trim().length > 0) {
+        return reply.code(201).send({
+          received: true,
+          leadId: randomUUID(),
+          message: 'Solicitud recibida. Activaremos tu piloto en menos de 24 horas.',
+        });
+      }
+
+      const lead = await repo.createPilotLead({
+        businessName: body.businessName,
+        contactName: body.contactName,
+        contactChannel: body.contactChannel,
+        contactHandle: body.contactHandle,
+        dailyOrdersBand: body.dailyOrdersBand,
+        paymentMethods: body.paymentMethods,
+        painNote: body.painNote && body.painNote.length > 0 ? body.painNote : null,
+        sourceUtm: body.sourceUtm && body.sourceUtm.length > 0 ? body.sourceUtm : null,
+      });
+
+      return reply.code(201).send({
+        received: true,
+        leadId: lead.id,
+        message: 'Solicitud recibida. También puedes crear tu cuenta piloto ahora mismo sin esperar.',
+      });
+    },
+  );
+
   // Planificador de expiración de pagos pendientes (RF-406 / RN-09).
   // En Vercel serverless se ejecuta mediante Vercel Schedules (`api/schedules/expire-pending`).
   if (config.nodeEnv !== 'test' && !opts.disableScheduler && process.env.VERCEL !== '1') {

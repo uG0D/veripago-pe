@@ -355,6 +355,39 @@ describe('Fastify REST API Integration Tests (ENT-05 Backend)', () => {
     });
     expect(crossImage.statusCode).toBe(404);
 
+    // 8. Public Pilot Lead Capture (Landing Page): valid submission + validation rejection
+    const validLeadRes = await app.inject({
+      method: 'POST',
+      url: '/api/v1/public/pilot-leads',
+      payload: {
+        businessName: 'Sneakers Miraflores SAC',
+        contactName: 'Valeria Rojas',
+        contactChannel: 'INSTAGRAM',
+        contactHandle: '@sneakersmiraflores.pe',
+        dailyOrdersBand: '11_30',
+        paymentMethods: ['YAPE', 'PLIN', 'BCP'],
+        painNote: 'Nos mandaron 2 capturas de Yape falsas el mes pasado.',
+        sourceUtm: 'tiktok-yape-trucho',
+      },
+    });
+    expect(validLeadRes.statusCode).toBe(201);
+    expect(validLeadRes.json().received).toBe(true);
+    expect(validLeadRes.json().leadId).toBeTruthy();
+
+    const invalidLeadRes = await app.inject({
+      method: 'POST',
+      url: '/api/v1/public/pilot-leads',
+      payload: {
+        businessName: 'A',
+        contactName: 'X',
+        contactChannel: 'EMAIL',
+        contactHandle: 'a',
+        dailyOrdersBand: '11_30',
+        paymentMethods: [],
+      },
+    });
+    expect(invalidLeadRes.statusCode).toBe(400);
+
     await app.close();
   });
 });
