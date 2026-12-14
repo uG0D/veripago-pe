@@ -116,7 +116,7 @@ export function PaymentStatusBadge({ status }: { status: EstadoPago }) {
   const cfg = PAYMENT_STYLES[status] ?? PAYMENT_STYLES.EN_PROCESO;
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded border px-2 py-0.5 text-[11px] font-medium leading-4 ${cfg.cls}`}
+      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded border px-2 py-0.5 text-[11px] font-medium leading-4 ${cfg.cls}`}
     >
       <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${cfg.dot}`} />
       {cfg.label}
@@ -128,7 +128,7 @@ export function OrderStatusBadge({ status }: { status: EstadoPedido }) {
   const cfg = ORDER_STYLES[status] ?? ORDER_STYLES.PENDIENTE_PAGO;
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded border px-2 py-0.5 text-[11px] font-medium leading-4 ${cfg.cls}`}
+      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded border px-2 py-0.5 text-[11px] font-medium leading-4 ${cfg.cls}`}
     >
       <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${cfg.dot}`} />
       {cfg.label}
@@ -140,7 +140,7 @@ export function MovementStatusBadge({ status }: { status: EstadoMovimiento }) {
   const cfg = MOVEMENT_STYLES[status] ?? MOVEMENT_STYLES.DISPONIBLE;
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded border px-2 py-0.5 text-[11px] font-medium leading-4 ${cfg.cls}`}
+      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded border px-2 py-0.5 text-[11px] font-medium leading-4 ${cfg.cls}`}
     >
       <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${cfg.dot}`} />
       {cfg.label}
@@ -151,7 +151,7 @@ export function MovementStatusBadge({ status }: { status: EstadoMovimiento }) {
 export function EntityBadge({ entity }: { entity: EntityCode | null | undefined }) {
   const code = entity ?? 'OTRO';
   return (
-    <span className="inline-flex items-center gap-1.5 rounded border border-[var(--border)] bg-[var(--bg-surface)] px-1.5 py-0.5 font-mono text-[10px] font-semibold tracking-wide text-[var(--ink-primary)]">
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded border border-[var(--border)] bg-[var(--bg-surface)] px-1.5 py-0.5 font-mono text-[10px] font-semibold tracking-wide text-[var(--ink-primary)]">
       <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${ENTITY_DOT[code]}`} />
       {code}
     </span>

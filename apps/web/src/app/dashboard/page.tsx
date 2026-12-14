@@ -434,7 +434,7 @@ function OrdersInboxContent({ ctx }: { ctx: ShellContextValue }) {
                                 )}
                                 <button
                                   onClick={() => setReviewReceiptId(r.id)}
-                                  className="vp-btn-secondary ml-auto inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] font-medium"
+                                  className="vp-btn-secondary ml-auto inline-flex items-center gap-1 whitespace-nowrap rounded px-2 py-0.5 text-[11px] font-medium"
                                 >
                                   <Eye className="h-3 w-3 text-[var(--ink-muted)]" />
                                   Revisar
@@ -459,7 +459,7 @@ function OrdersInboxContent({ ctx }: { ctx: ShellContextValue }) {
                           {canDispatch && (
                             <button
                               onClick={() => void handleDispatch(order)}
-                              className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition ${
+                              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 py-1.5 text-xs font-medium transition ${
                                 order.status === 'PAGADO'
                                   ? 'bg-emerald-700 text-white hover:bg-emerald-800 dark:bg-emerald-600 dark:hover:bg-emerald-500'
                                   : order.status === 'EN_REVISION'
@@ -472,7 +472,7 @@ function OrdersInboxContent({ ctx }: { ctx: ShellContextValue }) {
                             </button>
                           )}
                           {order.status !== 'DESPACHADO' && order.status !== 'CANCELADO' && (
-                            <label className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:underline">
+                            <label className="inline-flex cursor-pointer items-center gap-1 whitespace-nowrap text-[11px] font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:underline">
                               <Upload className="h-3 w-3" />
                               + Adjuntar pago
                               <input

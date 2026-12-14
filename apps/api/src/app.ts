@@ -114,6 +114,7 @@ export async function buildApp(opts: BuildAppOptions): Promise<FastifyInstance> 
       : fallbackOcr);
 
   const receiptIngestion = new ReceiptIngestionService(ocrAdapter);
+  const demoReceiptIngestion = new ReceiptIngestionService(fallbackOcr);
   const emailIngestion = new EmailIngestionService();
   const reconciliation = new ReconciliationService(repo.reconciliationStore);
   const postmarkAdapter = new PostmarkInboundAdapter(config.postmarkWebhookSecret ?? undefined);
@@ -677,6 +678,7 @@ export async function buildApp(opts: BuildAppOptions): Promise<FastifyInstance> 
     externalMessageId: string | null;
     imageBuffer: Buffer;
     correlationId: string;
+    useDemoOcr?: boolean;
     manualHint?: {
       amount?: string;
       entityCode?: EntityCode;
@@ -688,8 +690,9 @@ export async function buildApp(opts: BuildAppOptions): Promise<FastifyInstance> 
   }) {
     const { tenantId, orderId, imageBuffer, correlationId } = params;
 
-    // Si en modo sin GEMINI_API_KEY el operador adjuntó datos opcionales en el formulario, los registramos como pista
-    if (!config.geminiApiKey && params.manualHint?.amount) {
+    // Si es demo sintético o modo sin GEMINI_API_KEY con pista manual, usamos fallback local determinista
+    const useFallback = Boolean(params.useDemoOcr) || !config.geminiApiKey;
+    if (useFallback && params.manualHint?.amount) {
       const sha = computeSha256(imageBuffer);
       fallbackOcr.registerHint(sha, {
         esComprobante: true,
@@ -715,7 +718,8 @@ export async function buildApp(opts: BuildAppOptions): Promise<FastifyInstance> 
       });
     }
 
-    const ingested = await receiptIngestion.ingest({
+    const activeIngestion = params.useDemoOcr ? demoReceiptIngestion : receiptIngestion;
+    const ingested = await activeIngestion.ingest({
       imageBuffer,
       defaultCurrency: params.tenantCurrency,
       correlationId,
@@ -2099,6 +2103,7 @@ export async function buildApp(opts: BuildAppOptions): Promise<FastifyInstance> 
       externalMessageId: null,
       imageBuffer: imgYape,
       correlationId: auth.correlationId,
+      useDemoOcr: true,
       manualHint: {
         amount: '120.00',
         entityCode: 'YAPE',
@@ -2128,6 +2133,7 @@ export async function buildApp(opts: BuildAppOptions): Promise<FastifyInstance> 
       externalMessageId: null,
       imageBuffer: imgYape,
       correlationId: auth.correlationId,
+      useDemoOcr: true,
       manualHint: {
         amount: '120.00',
         entityCode: 'YAPE',
@@ -2193,6 +2199,7 @@ export async function buildApp(opts: BuildAppOptions): Promise<FastifyInstance> 
       externalMessageId: null,
       imageBuffer: imgTamper,
       correlationId: auth.correlationId,
+      useDemoOcr: true,
       manualHint: {
         amount: '250.00',
         entityCode: 'BCP',
@@ -2257,6 +2264,7 @@ export async function buildApp(opts: BuildAppOptions): Promise<FastifyInstance> 
       externalMessageId: null,
       imageBuffer: imgPartial,
       correlationId: auth.correlationId,
+      useDemoOcr: true,
       manualHint: {
         amount: '300.00',
         entityCode: 'BCP',
@@ -2296,6 +2304,7 @@ export async function buildApp(opts: BuildAppOptions): Promise<FastifyInstance> 
       externalMessageId: null,
       imageBuffer: imgPending,
       correlationId: auth.correlationId,
+      useDemoOcr: true,
       manualHint: {
         amount: '180.00',
         entityCode: 'INTERBANK',
